@@ -1,0 +1,124 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import App from './App';
+import raw from '../data/base-60.json';
+
+const questions = (raw as unknown as { questions: { id: string }[] }).questions;
+const ids = questions.map((q) => q.id);
+const KEY = 'multivalues:base-60:progress:v1';
+
+function saved(): { answers: Record<string, number>; index: number } {
+  return JSON.parse(window.localStorage.getItem(KEY) ?? 'null');
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+describe('App', () => {
+  it('offers to start when nothing is saved', () => {
+    render(<App />);
+    expect(screen.getByRole('button', { name: 'Start the test' })).toBeTruthy();
+  });
+
+  it('saves each answer as soon as it is given', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start the test' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Strongly agree/ }));
+
+    const progress = saved();
+    expect(progress.answers[ids[0]]).toBe(3);
+    expect(progress.index).toBe(1);
+    expect(screen.getByText('Statement 2 of 60')).toBeTruthy();
+  });
+
+  it('answers with keys 1 to 7', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start the test' }));
+    fireEvent.keyDown(window, { key: '2' });
+    expect(saved().answers[ids[0]]).toBe(2);
+    fireEvent.keyDown(window, { key: '7' });
+    expect(saved().answers[ids[1]]).toBe(-3);
+  });
+
+  it('resumes from saved progress', () => {
+    const answers = Object.fromEntries(ids.slice(0, 5).map((id) => [id, 1]));
+    window.localStorage.setItem(KEY, JSON.stringify({ answers, index: 5 }));
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Continue, 5 of 60 answered/ }));
+    expect(screen.getByText('Statement 6 of 60')).toBeTruthy();
+  });
+
+  it('ignores corrupted saved data and starts fresh', () => {
+    window.localStorage.setItem(KEY, '{not json');
+    render(<App />);
+    expect(screen.getByRole('button', { name: 'Start the test' })).toBeTruthy();
+  });
+
+  it('drops saved answers that are not valid for this test', () => {
+    window.localStorage.setItem(
+      KEY,
+      JSON.stringify({ answers: { BOGUS: 3, [ids[0]]: 99 }, index: 0 }),
+    );
+    render(<App />);
+    expect(screen.getByRole('button', { name: 'Start the test' })).toBeTruthy();
+  });
+
+  it('completes all 60 statements and shows the four axes', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start the test' }));
+    for (let i = 0; i < ids.length; i++) {
+      fireEvent.keyDown(window, { key: '1' });
+    }
+
+    expect(Object.keys(saved().answers)).toHaveLength(60);
+    const heading = screen.getByRole('heading', { level: 1, name: 'Your results' });
+    expect(heading).toBeTruthy();
+
+    const main = heading.closest('section') as HTMLElement;
+    for (const name of ['Economy', 'Governance', 'Society', 'Scope']) {
+      expect(within(main).getByRole('heading', { name })).toBeTruthy();
+    }
+  });
+
+  it('shows results from a saved, finished test', () => {
+    const answers = Object.fromEntries(ids.map((id) => [id, 0]));
+    window.localStorage.setItem(KEY, JSON.stringify({ answers, index: 59 }));
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'See your results' }));
+    expect(screen.getByRole('heading', { name: 'Your results' })).toBeTruthy();
+    expect(screen.getAllByText('Neutral on this axis. No committed answers.')).toHaveLength(4);
+  });
+
+  it('start over clears saved answers after confirmation', () => {
+    const answers = { [ids[0]]: 3 };
+    window.localStorage.setItem(KEY, JSON.stringify({ answers, index: 1 }));
+    render(<App />);
+
+    const original = window.confirm;
+    window.confirm = () => true;
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    } finally {
+      window.confirm = original;
+    }
+
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Start the test' })).toBeTruthy();
+  });
+
+  it('switches theme and remembers it', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Dark theme' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(window.localStorage.getItem('multivalues:theme')).toBe('dark');
+    fireEvent.click(screen.getByRole('button', { name: 'Light theme' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+  });
+});
