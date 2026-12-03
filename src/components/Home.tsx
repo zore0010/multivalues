@@ -1,8 +1,9 @@
-import type { AxisDef } from '../lib/types';
-import { visualFor } from '../lib/axes';
+import type { AxisResult } from '../lib/scoring';
+import { Cross } from './Cross';
+import { Glyph } from './Glyph';
 
 interface HomeProps {
-  axes: Record<string, AxisDef>;
+  results: AxisResult[];
   answered: number;
   total: number;
   onStart: () => void;
@@ -11,52 +12,54 @@ interface HomeProps {
   onRestart: () => void;
 }
 
-export function Home({ axes, answered, total, onStart, onContinue, onResults, onRestart }: HomeProps) {
+export function Home({ results, answered, total, onStart, onContinue, onResults, onRestart }: HomeProps) {
   return (
     <section className="home">
-      <h1 className="hero">Four axes, sixty statements.</h1>
+      <h1 className="hero">
+        Four lines.
+        <br />
+        Sixty statements.
+      </h1>
+
+      <div className="figure home-figure">
+        <Cross results={results} showPoints={false} draw />
+      </div>
+
       <p className="lede">
-        Answer each statement on a seven-point scale. Your answers are saved in this browser after
-        every answer, so you can stop and come back later.
+        Agree or disagree with each statement on a seven-point scale. Answers are saved in this
+        browser as you go.
       </p>
 
-      <ul className="axis-grid" aria-label="The four axes">
-        {Object.entries(axes).map(([id, axis]) => {
-          const { icon: Icon, token } = visualFor(id);
-          const [poleA, poleB] = axis.poles.map((p) => axis.labels[p]);
-          return (
-            <li key={id} className="axis-card" style={{ '--tone': token } as React.CSSProperties}>
-              <span className="axis-chip" aria-hidden="true">
-                <Icon size={20} strokeWidth={1.75} />
-              </span>
-              <h2 className="axis-card-name">{axis.name}</h2>
-              <div className="spectrum" aria-hidden="true">
-                <span className="spectrum-label">{poleA}</span>
-                <span className="spectrum-track">
-                  <span className="spectrum-mid" />
-                </span>
-                <span className="spectrum-label">{poleB}</span>
-              </div>
-            </li>
-          );
-        })}
+      <ul className="poles-list">
+        {results.map((r) => (
+          <li key={r.id}>
+            <Glyph id={r.id} />
+            <span className="poles-name">{r.name}</span>
+            <span className="poles-pair">
+              {r.labelA} or {r.labelB}
+            </span>
+          </li>
+        ))}
       </ul>
 
       <div className="actions">
         {answered === 0 && (
           <button type="button" className="primary" onClick={onStart}>
-            Start the test
+            Start
           </button>
         )}
         {answered > 0 && answered < total && (
           <button type="button" className="primary" onClick={onContinue}>
-            Continue, {answered} of {total} answered
+            Continue
           </button>
         )}
         {answered === total && (
           <button type="button" className="primary" onClick={onResults}>
-            See your results
+            See results
           </button>
+        )}
+        {answered > 0 && answered < total && (
+          <span className="progress-note">{answered} of {total} answered</span>
         )}
         {answered > 0 && (
           <button type="button" className="text-button" onClick={onRestart}>
@@ -66,7 +69,7 @@ export function Home({ axes, answered, total, onStart, onContinue, onResults, on
       </div>
 
       <p className="note">
-        This is a quiz for reflection. It is not a scientific measurement and not voting advice.
+        A quiz for reflection. It is not a scientific measurement and not voting advice.
       </p>
     </section>
   );
