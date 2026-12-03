@@ -1,34 +1,37 @@
 import type { AxisResult } from './scoring';
-import { AXIS_VISUAL } from './axes';
-import { compassPoint, overallSummary } from './summary';
+import { crossGeometry } from './cross';
+import { overallSummary } from './summary';
 
+// Export uses the light palette, always. Same values as the page.
 const W = 1080;
 const H = 1350;
-const INK = '#1a2433';
-const MUTED = '#56606f';
-const RULE = '#d6dce5';
-const PAPER = '#ffffff';
-const TRACK = '#f4f6f9';
+const PAPER = '#eef1eb';
+const INK = '#14212b';
+const MUTED = '#5d6b73';
+const RULE = '#c5cec7';
+const MARK = '#c8402a';
 
-function fontStack(size: number, weight = 400, family: 'display' | 'text' = 'text'): string {
-  const face = family === 'display' ? "'Newsreader Variable', Georgia, serif" : "'Instrument Sans Variable', system-ui, sans-serif";
+function font(size: number, weight = 400, family: 'display' | 'text' = 'text'): string {
+  const face =
+    family === 'display'
+      ? "'Newsreader Variable', Georgia, serif"
+      : "'Instrument Sans Variable', system-ui, sans-serif";
   return `${weight} ${size}px ${face}`;
 }
 
 async function ensureFonts(): Promise<void> {
   if (!document.fonts) return;
   await Promise.all([
-    document.fonts.load(fontStack(64, 400, 'display')),
-    document.fonts.load(fontStack(28, 400, 'text')),
-    document.fonts.load(fontStack(28, 600, 'text')),
+    document.fonts.load(font(72, 400, 'display')),
+    document.fonts.load(font(28, 400, 'text')),
+    document.fonts.load(font(28, 500, 'text')),
   ]);
 }
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
-  const words = text.split(' ');
   const lines: string[] = [];
   let line = '';
-  for (const word of words) {
+  for (const word of text.split(' ')) {
     const test = line ? `${line} ${word}` : word;
     if (ctx.measureText(test).width > maxWidth && line) {
       lines.push(line);
@@ -41,112 +44,124 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
   return lines;
 }
 
-/** Draws the results card on a fixed 1080 x 1350 canvas (4:5, phone-friendly). */
+function drawLine(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+/** Draws the results card on a fixed 1080 x 1350 canvas (4:5, sized for phones). */
 export async function drawResultsCard(canvas: HTMLCanvasElement, axes: AxisResult[]): Promise<void> {
   await ensureFonts();
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas is not available in this browser.');
+  if (!ctx) throw new Error('This browser cannot make the image. Try the PDF instead.');
 
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, W, H);
 
   // Header
   ctx.fillStyle = INK;
-  ctx.font = fontStack(72, 500, 'display');
-  ctx.fillText('multivalues', 80, 140);
+  ctx.font = font(72, 500, 'display');
+  ctx.textAlign = 'left';
+  ctx.fillText('multivalues', 80, 138);
   ctx.fillStyle = MUTED;
-  ctx.font = fontStack(28, 400);
-  ctx.fillText('Results from the base test, 60 statements', 80, 190);
+  ctx.font = font(26);
+  ctx.fillText('Your results from the base test', 80, 186);
   ctx.fillStyle = RULE;
-  ctx.fillRect(80, 226, W - 160, 2);
+  ctx.fillRect(80, 220, W - 160, 2);
 
-  // Compass
-  const size = 340;
+  // Cross
   const cx = W / 2;
-  const cy = 470;
-  const left = cx - size / 2;
-  const top = cy - size / 2;
+  const cy = 480;
+  const radius = 180;
+  const g = crossGeometry(axes, cx, radius);
+
   ctx.strokeStyle = RULE;
   ctx.lineWidth = 2;
-  ctx.strokeRect(left, top, size, size);
-  ctx.beginPath();
-  ctx.moveTo(cx, top);
-  ctx.lineTo(cx, top + size);
-  ctx.moveTo(left, cy);
-  ctx.lineTo(left + size, cy);
-  ctx.stroke();
+  for (const a of g.axes) drawLine(ctx, a.poleB.at.x, a.poleB.at.y, a.poleA.at.x, a.poleA.at.y);
 
-  ctx.fillStyle = MUTED;
-  ctx.font = fontStack(24, 400);
-  ctx.textAlign = 'center';
-  ctx.fillText('Authority', cx, top - 16);
-  ctx.fillText('Liberty', cx, top + size + 34);
-  ctx.textAlign = 'right';
-  ctx.fillText('Equality', left - 16, cy + 8);
-  ctx.textAlign = 'left';
-  ctx.fillText('Markets', left + size + 16, cy + 8);
-  ctx.textAlign = 'center';
-
-  const point = compassPoint(axes);
-  if (point) {
-    const px = cx + point.x * (size / 2 - 20);
-    const py = cy - point.y * (size / 2 - 20);
-    ctx.fillStyle = INK;
+  if (g.shape) {
     ctx.beginPath();
-    ctx.arc(px, py, 14, 0, Math.PI * 2);
+    g.shape.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(20, 33, 43, 0.08)';
     ctx.fill();
-    ctx.strokeStyle = PAPER;
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
+  }
+
+  ctx.font = font(24);
+  ctx.fillStyle = MUTED;
+  for (const a of g.axes) {
+    for (const end of [a.poleA, a.poleB]) {
+      const x = cx + end.dir.x * (radius + 22);
+      const y = cy + end.dir.y * (radius + 22);
+      ctx.textAlign = end.dir.x > 0.3 ? 'left' : end.dir.x < -0.3 ? 'right' : 'center';
+      ctx.fillText(end.label, x, y + (end.dir.y > 0.3 ? 26 : end.dir.y < -0.3 ? 0 : 8));
+    }
+  }
+
+  if (g.shape) {
+    ctx.fillStyle = MARK;
+    for (const a of g.axes.filter((x) => x.committed)) {
+      ctx.beginPath();
+      ctx.arc(a.point.x, a.point.y, 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   // Summary
   ctx.textAlign = 'left';
   ctx.fillStyle = INK;
-  ctx.font = fontStack(30, 400, 'display');
-  let y = 730;
+  ctx.font = font(32, 400, 'display');
+  let y = 772;
   for (const sentence of overallSummary(axes)) {
     for (const line of wrap(ctx, sentence, W - 160)) {
       ctx.fillText(line, 80, y);
-      y += 40;
+      y += 44;
     }
-    y += 12;
+    y += 6;
   }
 
-  // Axis rows
-  y = Math.max(y + 40, 900);
+  // Rows
+  y = Math.max(y + 44, 904);
   const barWidth = W - 160;
   for (const r of axes) {
-    const color = AXIS_VISUAL[r.id]?.hex ?? INK;
     ctx.fillStyle = INK;
-    ctx.font = fontStack(30, 400, 'display');
+    ctx.font = font(30, 400, 'display');
+    ctx.textAlign = 'left';
     ctx.fillText(r.name, 80, y);
+    ctx.fillStyle = MUTED;
+    ctx.font = font(22);
+    ctx.textAlign = 'right';
+    ctx.fillText(r.strength, W - 80, y);
+
+    const barY = y + 14;
+    ctx.fillStyle = RULE;
+    ctx.fillRect(80, barY, barWidth, 6);
+    ctx.fillStyle = INK;
+    ctx.fillRect(80, barY - 3, (barWidth * r.shareA) / 100, 12);
 
     ctx.fillStyle = MUTED;
-    ctx.font = fontStack(24, 400);
-    ctx.textAlign = 'right';
-    ctx.fillText(`${r.labelA} ${r.shareA}%, ${r.labelB} ${r.shareB}%`, W - 80, y);
+    ctx.font = font(22);
     ctx.textAlign = 'left';
-
-    const barY = y + 16;
-    ctx.fillStyle = TRACK;
-    ctx.fillRect(80, barY, barWidth, 22);
-    ctx.fillStyle = color;
-    ctx.fillRect(80, barY, (barWidth * r.shareA) / 100, 22);
-    ctx.fillStyle = INK;
-    ctx.fillRect(80 + (barWidth * r.shareA) / 100 - 1, barY - 6, 3, 34);
-    y += 84;
+    ctx.fillText(`${r.labelA} ${r.shareA}%`, 80, barY + 36);
+    ctx.textAlign = 'right';
+    ctx.fillText(`${r.shareB}% ${r.labelB}`, W - 80, barY + 36);
+    y += 86;
   }
 
   // Footer
   ctx.fillStyle = RULE;
-  ctx.fillRect(80, H - 130, W - 160, 2);
+  ctx.fillRect(80, H - 100, W - 160, 2);
   ctx.fillStyle = MUTED;
-  ctx.font = fontStack(24, 400);
-  ctx.fillText('multivalues.vercel.app', 80, H - 80);
-  ctx.fillText('A quiz for reflection, not a scientific measurement or voting advice.', 80, H - 40);
+  ctx.font = font(22);
+  ctx.textAlign = 'left';
+  ctx.fillText('multivalues.vercel.app. A quiz for reflection, not a scientific measurement.', 80, H - 56);
 }
 
 export function downloadBlob(blob: Blob, filename: string): void {
@@ -164,14 +179,14 @@ export async function saveAsImage(axes: AxisResult[]): Promise<void> {
   const canvas = document.createElement('canvas');
   await drawResultsCard(canvas, axes);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw new Error('The image could not be created.');
+  if (!blob) throw new Error('The image could not be made. Try again.');
   downloadBlob(blob, 'multivalues-results.png');
 }
 
 export async function saveAsPdf(axes: AxisResult[]): Promise<void> {
   const canvas = document.createElement('canvas');
   await drawResultsCard(canvas, axes);
-  // JPEG keeps the PDF small. The card has no transparency, so nothing is lost.
+  // JPEG keeps the file small. The card has no transparency, so nothing is lost.
   const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
 
   // Loaded on demand so the PDF library is only downloaded when someone asks for it.
