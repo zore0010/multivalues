@@ -33,16 +33,16 @@ describe('App', () => {
     const progress = saved();
     expect(progress.answers[ids[0]]).toBe(3);
     expect(progress.index).toBe(1);
-    expect(screen.getByText('Statement 2 of 60')).toBeTruthy();
+    expect(screen.getByText('2 of 60')).toBeTruthy();
   });
 
-  it('answers with keys 1 to 7', () => {
+  it('answers with keys 1 to 7, counting left to right on the dial', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Start the test' }));
     fireEvent.keyDown(window, { key: '2' });
-    expect(saved().answers[ids[0]]).toBe(2);
+    expect(saved().answers[ids[0]]).toBe(-2);
     fireEvent.keyDown(window, { key: '7' });
-    expect(saved().answers[ids[1]]).toBe(-3);
+    expect(saved().answers[ids[1]]).toBe(3);
   });
 
   it('resumes from saved progress', () => {
@@ -51,7 +51,7 @@ describe('App', () => {
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Continue, 5 of 60 answered/ }));
-    expect(screen.getByText('Statement 6 of 60')).toBeTruthy();
+    expect(screen.getByText('6 of 60')).toBeTruthy();
   });
 
   it('ignores corrupted saved data and starts fresh', () => {
