@@ -70,6 +70,7 @@ export default function App() {
 
   const answered = Object.keys(answers).length;
   const axes = useMemo(() => computeAxes(questionSet, answers), [answers]);
+  const done = useMemo(() => QUESTIONS.map((q) => answers[q.id] !== undefined), [answers]);
 
   function firstUnanswered(from: number, next: Record<string, number>): number {
     for (let k = 0; k < TOTAL; k++) {
@@ -113,7 +114,7 @@ export default function App() {
   }
 
   function restart() {
-    if (!window.confirm('Start over? This clears your saved answers in this browser.')) return;
+    if (!window.confirm('Clear all saved answers? This cannot be undone.')) return;
     clearProgress();
     setAnswers({});
     setIndex(0);
@@ -129,16 +130,17 @@ export default function App() {
         <button
           type="button"
           className="text-button"
+          aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
           onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         >
-          {theme === 'light' ? 'Dark theme' : 'Light theme'}
+          {theme === 'light' ? 'Dark' : 'Light'}
         </button>
       </header>
 
       <main>
         {ready && view === 'home' && (
           <Home
-            axes={questionSet.axes}
+            results={axes}
             answered={answered}
             total={TOTAL}
             onStart={startQuiz}
@@ -155,6 +157,7 @@ export default function App() {
             total={TOTAL}
             selected={answers[QUESTIONS[index].id]}
             axes={axes}
+            done={done}
             canGoBack={index > 0}
             onAnswer={choose}
             onBack={() => setIndex((i) => Math.max(0, i - 1))}
