@@ -1,4 +1,5 @@
 import type { AxisDef } from '../lib/types';
+import { visualFor } from '../lib/axes';
 
 interface HomeProps {
   axes: Record<string, AxisDef>;
@@ -19,16 +20,27 @@ export function Home({ axes, answered, total, onStart, onContinue, onResults, on
         every answer, so you can stop and come back later.
       </p>
 
-      <dl className="axes-list">
-        {Object.entries(axes).map(([id, axis]) => (
-          <div key={id}>
-            <dt>{axis.name}</dt>
-            <dd>
-              {axis.labels[axis.poles[0]]} or {axis.labels[axis.poles[1]]}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <ul className="axis-grid" aria-label="The four axes">
+        {Object.entries(axes).map(([id, axis]) => {
+          const { icon: Icon, token } = visualFor(id);
+          const [poleA, poleB] = axis.poles.map((p) => axis.labels[p]);
+          return (
+            <li key={id} className="axis-card" style={{ '--tone': token } as React.CSSProperties}>
+              <span className="axis-chip" aria-hidden="true">
+                <Icon size={20} strokeWidth={1.75} />
+              </span>
+              <h2 className="axis-card-name">{axis.name}</h2>
+              <div className="spectrum" aria-hidden="true">
+                <span className="spectrum-label">{poleA}</span>
+                <span className="spectrum-track">
+                  <span className="spectrum-mid" />
+                </span>
+                <span className="spectrum-label">{poleB}</span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
 
       <div className="actions">
         {answered === 0 && (
