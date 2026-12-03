@@ -11,6 +11,9 @@ export const SCALE = [
   { value: -3, label: 'Strongly disagree' },
 ] as const;
 
+/** Same options ordered left to right on the dial: strongly disagree first, keys 1 to 7. */
+export const DIAL_ORDER = [...SCALE].reverse();
+
 export type Answers = Record<string, number>;
 
 export type Leader = 'a' | 'b' | 'center' | 'none';
