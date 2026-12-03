@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import questionSetRaw from '../data/base-60.json';
 import type { QuestionSet } from './lib/types';
-import { computeAxes, SCALE } from './lib/scoring';
+import { computeAxes, DIAL_ORDER } from './lib/scoring';
 import { loadProgress, saveProgress, clearProgress } from './lib/storage';
 import { Home } from './components/Home';
 import { Quiz } from './components/Quiz';
@@ -93,13 +93,13 @@ export default function App() {
     }
   }
 
-  // Keys 1 to 7 answer the current statement while the quiz is open.
+  // Keys 1 to 7 answer the current statement, counting left to right on the dial.
   useEffect(() => {
     if (view !== 'quiz') return;
     const onKey = (event: KeyboardEvent) => {
       const n = Number(event.key);
-      if (Number.isInteger(n) && n >= 1 && n <= SCALE.length) {
-        choose(SCALE[n - 1].value);
+      if (Number.isInteger(n) && n >= 1 && n <= DIAL_ORDER.length) {
+        choose(DIAL_ORDER[n - 1].value);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -154,6 +154,7 @@ export default function App() {
             index={index}
             total={TOTAL}
             selected={answers[QUESTIONS[index].id]}
+            axes={axes}
             canGoBack={index > 0}
             onAnswer={choose}
             onBack={() => setIndex((i) => Math.max(0, i - 1))}
