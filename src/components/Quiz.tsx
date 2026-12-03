@@ -1,7 +1,7 @@
 import { DIAL_ORDER, SCALE } from '../lib/scoring';
 import type { AxisResult } from '../lib/scoring';
 import type { Question } from '../lib/types';
-import { visualFor } from '../lib/axes';
+import { Glyph } from './Glyph';
 
 interface QuizProps {
   question: Question;
@@ -9,6 +9,8 @@ interface QuizProps {
   total: number;
   selected: number | undefined;
   axes: AxisResult[];
+  /** One flag per statement, in order: has it been answered? */
+  done: boolean[];
   canGoBack: boolean;
   onAnswer: (value: number) => void;
   onBack: () => void;
@@ -21,42 +23,49 @@ export function Quiz({
   total,
   selected,
   axes,
+  done,
   canGoBack,
   onAnswer,
   onBack,
   onExit,
 }: QuizProps) {
   const current = axes.find((a) => a.id === question.axis);
-  const { icon: Icon, token } = visualFor(question.axis);
   const selectedLabel = SCALE.find((s) => s.value === selected)?.label;
 
+  // Ticks are grouped by axis. Statements are stored in axis order, so each group is contiguous.
+  let offset = 0;
+  const groups = axes.map((a) => {
+    const start = offset;
+    offset += a.total;
+    return { id: a.id, start, length: a.total };
+  });
+
   return (
-    <section className="quiz" style={{ '--tone': token } as React.CSSProperties}>
-      <div className="quiz-top">
-        <span className="axis-tag">
-          <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+    <section className="quiz">
+      <div className="quiz-head">
+        <span className="axis-name">
+          <Glyph id={question.axis} size={18} />
           {current?.name}
         </span>
-        <span className="progress-text">{index + 1} of {total}</span>
+        <span className="count">{index + 1} of {total}</span>
       </div>
 
-      <div className="segments" role="progressbar" aria-label="Progress through the four axes" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index + 1}>
-        {axes.map((a) => {
-          const share = a.total === 0 ? 0 : (a.answered / a.total) * 100;
-          const isCurrent = a.id === question.axis;
-          return (
-            <span key={a.id} className={isCurrent ? 'segment current' : 'segment'} style={{ '--tone': visualFor(a.id).token } as React.CSSProperties}>
-              <span className="segment-fill" style={{ width: `${share}%` }} />
-            </span>
-          );
-        })}
+      <div className="ticks" aria-hidden="true">
+        {groups.map((g) => (
+          <div key={g.id} className="tick-group">
+            {Array.from({ length: g.length }, (_, k) => {
+              const i = g.start + k;
+              const state = i === index ? 'current' : done[i] ? 'done' : 'todo';
+              return <span key={i} className={`tick ${state}`} />;
+            })}
+          </div>
+        ))}
       </div>
 
       <h1 className="statement">{question.text}</h1>
 
-      <div className="dial" role="radiogroup" aria-label="Your answer">
+      <div className="rule" role="radiogroup" aria-label="Your answer">
         {DIAL_ORDER.map((option, i) => {
-          const key = i + 1;
           const isSelected = selected === option.value;
           const magnitude = Math.abs(option.value);
           return (
@@ -65,19 +74,19 @@ export function Quiz({
               type="button"
               role="radio"
               aria-checked={isSelected}
-              aria-label={`${option.label} (key ${key})`}
-              className={isSelected ? 'dial-option selected' : 'dial-option'}
+              aria-label={`${option.label} (key ${i + 1})`}
+              className={isSelected ? 'rule-option selected' : 'rule-option'}
               onClick={() => onAnswer(option.value)}
             >
-              <span className={`dot mag-${magnitude}`} aria-hidden="true" />
-              <kbd aria-hidden="true">{key}</kbd>
+              <span className={`rule-mark mag-${magnitude}`} aria-hidden="true" />
+              <kbd aria-hidden="true">{i + 1}</kbd>
             </button>
           );
         })}
       </div>
-      <div className="dial-ends" aria-hidden="true">
+      <div className="rule-ends" aria-hidden="true">
         <span>Strongly disagree</span>
-        <span className="dial-selected">{selectedLabel ?? 'Choose an answer'}</span>
+        <span className="rule-now">{selectedLabel ?? 'No answer yet'}</span>
         <span>Strongly agree</span>
       </div>
 
@@ -86,7 +95,7 @@ export function Quiz({
           Back
         </button>
         <button type="button" className="text-button" onClick={onExit}>
-          Save and exit
+          Save and leave
         </button>
       </div>
     </section>
