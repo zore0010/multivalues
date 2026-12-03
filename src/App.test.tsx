@@ -22,12 +22,12 @@ afterEach(() => {
 describe('App', () => {
   it('offers to start when nothing is saved', () => {
     render(<App />);
-    expect(screen.getByRole('button', { name: 'Start the test' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
   });
 
   it('saves each answer as soon as it is given', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Start the test' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     fireEvent.click(screen.getByRole('radio', { name: /Strongly agree/ }));
 
     const progress = saved();
@@ -38,7 +38,7 @@ describe('App', () => {
 
   it('answers with keys 1 to 7, counting left to right on the dial', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Start the test' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     fireEvent.keyDown(window, { key: '2' });
     expect(saved().answers[ids[0]]).toBe(-2);
     fireEvent.keyDown(window, { key: '7' });
@@ -50,14 +50,14 @@ describe('App', () => {
     window.localStorage.setItem(KEY, JSON.stringify({ answers, index: 5 }));
 
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /Continue, 5 of 60 answered/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByText('6 of 60')).toBeTruthy();
   });
 
   it('ignores corrupted saved data and starts fresh', () => {
     window.localStorage.setItem(KEY, '{not json');
     render(<App />);
-    expect(screen.getByRole('button', { name: 'Start the test' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
   });
 
   it('drops saved answers that are not valid for this test', () => {
@@ -66,12 +66,12 @@ describe('App', () => {
       JSON.stringify({ answers: { BOGUS: 3, [ids[0]]: 99 }, index: 0 }),
     );
     render(<App />);
-    expect(screen.getByRole('button', { name: 'Start the test' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
   });
 
   it('completes all 60 statements and shows the four axes', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Start the test' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     for (let i = 0; i < ids.length; i++) {
       fireEvent.keyDown(window, { key: '1' });
     }
@@ -91,7 +91,7 @@ describe('App', () => {
     window.localStorage.setItem(KEY, JSON.stringify({ answers, index: 59 }));
 
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'See your results' }));
+    fireEvent.click(screen.getByRole('button', { name: 'See results' }));
     expect(screen.getByRole('heading', { name: 'Your results' })).toBeTruthy();
     expect(screen.getAllByText('Neutral on this axis. No committed answers.')).toHaveLength(4);
   });
@@ -110,15 +110,15 @@ describe('App', () => {
     }
 
     expect(window.localStorage.getItem(KEY)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Start the test' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
   });
 
   it('switches theme and remembers it', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Dark theme' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to dark theme' }));
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(window.localStorage.getItem('multivalues:theme')).toBe('dark');
-    fireEvent.click(screen.getByRole('button', { name: 'Light theme' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to light theme' }));
     expect(document.documentElement.dataset.theme).toBe('light');
   });
 });
