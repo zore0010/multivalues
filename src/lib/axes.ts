@@ -1,3 +1,5 @@
+import { BookOpen, Globe, Scale, Shield, type LucideIcon } from 'lucide-react';
+
 export interface AxisVisual {
   icon: LucideIcon;
   /** CSS variable for the UI. Values are defined in styles.css for both themes. */
@@ -5,8 +7,6 @@ export interface AxisVisual {
   /** Hex used by the exported image and PDF, which always use the light palette. */
   hex: string;
 }
-
-import { BookOpen, Globe, Scale, Shield, type LucideIcon } from 'lucide-react';
 
 export const AXIS_VISUAL: Record<string, AxisVisual> = {
   economy: { icon: Scale, token: 'var(--axis-economy)', hex: '#a86a14' },
