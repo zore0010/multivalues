@@ -10,6 +10,19 @@
   --muted: #5d6b73;
   --rule: #c5cec7;
   --mark: #c8402a;
+  /* Pole colours (lib/palette.ts is the source of truth; keep these in step). */
+  --pole-markets: #855e1b;
+  --pole-equality: #5c731f;
+  --pole-liberty: #216a9f;
+  --pole-authority: #625cd4;
+  --pole-tradition: #187431;
+  --pole-progress: #20776e;
+  --pole-national: #b74731;
+  --pole-global: #bc276c;
+  --group-economy: #b87735;
+  --group-state: #5984cf;
+  --group-society: #2c9661;
+  --group-world: #cf59b1;
   --display: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
   --text: 'Instrument Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: light;
@@ -21,6 +34,18 @@ html[data-theme='dark'] {
   --muted: #93a4ae;
   --rule: #2a3b47;
   --mark: #f08a66;
+  --pole-markets: #b8801e;
+  --pole-equality: #708e1d;
+  --pole-liberty: #2590dc;
+  --pole-authority: #7c77e3;
+  --pole-tradition: #1aa13e;
+  --pole-progress: #1e9388;
+  --pole-national: #d95d44;
+  --pole-global: #e45799;
+  --group-economy: #955d25;
+  --group-state: #3167c4;
+  --group-society: #1f7a4d;
+  --group-world: #b82e95;
   color-scheme: dark;
 }
 
@@ -167,10 +192,6 @@ main {
   margin-top: 0.75rem;
 }
 
-.glyph {
-  flex: none;
-  color: var(--ink);
-}
 
 /* The cross */
 
@@ -213,7 +234,7 @@ main {
 }
 
 .mark {
-  fill: var(--mark);
+  fill: var(--ink);
 }
 
 .cross.draw .cross-line {
@@ -512,21 +533,26 @@ main {
 }
 
 .split {
-  --a: 50%;
-  position: relative;
-  height: 8px;
+  display: flex;
+  height: 10px;
   margin-top: 0.9rem;
   background: var(--rule);
 }
 
-.split-a {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: var(--a);
-  background: var(--ink);
+.split-a,
+.split-b {
+  display: block;
+  height: 100%;
   transition: width 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.axis-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.icon {
+  display: block;
 }
 
 .split-labels {
@@ -545,7 +571,8 @@ main {
 @media (prefers-reduced-motion: reduce) {
   .cross.draw .cross-line,
   .shape,
-  .split-a {
+  .split-a,
+  .split-b {
     animation: none;
     transition: none;
   }
