@@ -1,6 +1,8 @@
 import type { AxisResult } from './scoring';
 import { crossGeometry } from './cross';
 import { overallSummary } from './summary';
+import { AXIS_ICON, groupHex, poleHex } from './palette';
+import { iconInner } from '../components/Icon';
 
 // Export uses the light palette, always. Same values as the page.
 const W = 1080;
@@ -9,7 +11,6 @@ const PAPER = '#eef1eb';
 const INK = '#14212b';
 const MUTED = '#5d6b73';
 const RULE = '#c5cec7';
-const MARK = '#c8402a';
 
 function font(size: number, weight = 400, family: 'display' | 'text' = 'text'): string {
   const face =
@@ -49,6 +50,32 @@ function drawLine(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: num
   ctx.moveTo(x1, y1);
   ctx.lineTo(x2, y2);
   ctx.stroke();
+}
+
+/**
+ * Draws a Phosphor duotone icon onto the canvas. Each <path> becomes a Path2D, filled in
+ * the given colour. The duotone base layer keeps its own opacity from the SVG.
+ */
+function drawIcon(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, size: number, color: string) {
+  const inner = iconInner(name);
+  if (!inner) return;
+  const doc = new DOMParser().parseFromString(
+    `<svg xmlns="http://www.w3.org/2000/svg">${inner}</svg>`,
+    'image/svg+xml',
+  );
+  const paths = Array.from(doc.querySelectorAll('path'));
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 256, size / 256);
+  for (const path of paths) {
+    const d = path.getAttribute('d');
+    if (!d) continue;
+    const opacity = Number(path.getAttribute('opacity') ?? '1');
+    ctx.globalAlpha = Number.isFinite(opacity) ? opacity : 1;
+    ctx.fillStyle = color;
+    ctx.fill(new Path2D(d));
+  }
+  ctx.restore();
 }
 
 /** Draws the results card on a fixed 1080 x 1350 canvas (4:5, sized for phones). */
@@ -95,24 +122,23 @@ export async function drawResultsCard(canvas: HTMLCanvasElement, axes: AxisResul
   }
 
   ctx.font = font(24);
-  ctx.fillStyle = MUTED;
-  for (const a of g.axes) {
-    for (const end of [a.poleA, a.poleB]) {
+  g.axes.forEach((a, i) => {
+    const ends: Array<['a' | 'b', typeof a.poleA]> = [['a', a.poleA], ['b', a.poleB]];
+    for (const [side, end] of ends) {
       const x = cx + end.dir.x * (radius + 22);
       const y = cy + end.dir.y * (radius + 22);
+      ctx.fillStyle = poleHex(a.id, side);
       ctx.textAlign = end.dir.x > 0.3 ? 'left' : end.dir.x < -0.3 ? 'right' : 'center';
       ctx.fillText(end.label, x, y + (end.dir.y > 0.3 ? 26 : end.dir.y < -0.3 ? 0 : 8));
     }
-  }
-
-  if (g.shape) {
-    ctx.fillStyle = MARK;
-    for (const a of g.axes.filter((x) => x.committed)) {
+    if (a.committed) {
+      const lead = axes[i].shareA >= 50 ? 'a' : 'b';
+      ctx.fillStyle = poleHex(a.id, lead);
       ctx.beginPath();
-      ctx.arc(a.point.x, a.point.y, 9, 0, Math.PI * 2);
+      ctx.arc(a.point.x, a.point.y, 10, 0, Math.PI * 2);
       ctx.fill();
     }
-  }
+  });
 
   // Summary
   ctx.textAlign = 'left';
@@ -131,11 +157,15 @@ export async function drawResultsCard(canvas: HTMLCanvasElement, axes: AxisResul
   y = Math.max(y + 44, 904);
   const barWidth = W - 160;
   for (const r of axes) {
+    const leadSide = r.shareA >= 50 ? 'a' : 'b';
+
+    drawIcon(ctx, AXIS_ICON[r.id], 80, y - 30, 34, groupHex(r.id));
     ctx.fillStyle = INK;
     ctx.font = font(30, 400, 'display');
     ctx.textAlign = 'left';
-    ctx.fillText(r.name, 80, y);
-    ctx.fillStyle = MUTED;
+    ctx.fillText(r.name, 128, y);
+
+    ctx.fillStyle = poleHex(r.id, leadSide);
     ctx.font = font(22);
     ctx.textAlign = 'right';
     ctx.fillText(r.strength, W - 80, y);
@@ -143,16 +173,19 @@ export async function drawResultsCard(canvas: HTMLCanvasElement, axes: AxisResul
     const barY = y + 14;
     ctx.fillStyle = RULE;
     ctx.fillRect(80, barY, barWidth, 6);
-    ctx.fillStyle = INK;
+    ctx.fillStyle = poleHex(r.id, 'a');
     ctx.fillRect(80, barY - 3, (barWidth * r.shareA) / 100, 12);
+    ctx.fillStyle = poleHex(r.id, 'b');
+    ctx.fillRect(80 + (barWidth * r.shareA) / 100, barY - 3, (barWidth * r.shareB) / 100, 12);
 
-    ctx.fillStyle = MUTED;
     ctx.font = font(22);
     ctx.textAlign = 'left';
+    ctx.fillStyle = poleHex(r.id, 'a');
     ctx.fillText(`${r.labelA} ${r.shareA}%`, 80, barY + 36);
     ctx.textAlign = 'right';
+    ctx.fillStyle = poleHex(r.id, 'b');
     ctx.fillText(`${r.shareB}% ${r.labelB}`, W - 80, barY + 36);
-    y += 86;
+    y += 92;
   }
 
   // Footer
