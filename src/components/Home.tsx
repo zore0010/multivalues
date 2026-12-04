@@ -1,6 +1,7 @@
 import type { AxisResult } from '../lib/scoring';
+import { AXIS_ICON, groupTone, poleTone } from '../lib/palette';
 import { Cross } from './Cross';
-import { Glyph } from './Glyph';
+import { Icon } from './Icon';
 
 interface HomeProps {
   results: AxisResult[];
@@ -33,10 +34,14 @@ export function Home({ results, answered, total, onStart, onContinue, onResults,
       <ul className="poles-list">
         {results.map((r) => (
           <li key={r.id}>
-            <Glyph id={r.id} />
+            <span className="axis-icon" style={{ color: groupTone(r.id) }}>
+              <Icon name={AXIS_ICON[r.id]} size={26} />
+            </span>
             <span className="poles-name">{r.name}</span>
             <span className="poles-pair">
-              {r.labelA} or {r.labelB}
+              <span style={{ color: poleTone(r.id, 'a') }}>{r.labelA}</span>
+              {' or '}
+              <span style={{ color: poleTone(r.id, 'b') }}>{r.labelB}</span>
             </span>
           </li>
         ))}
