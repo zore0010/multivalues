@@ -1,7 +1,8 @@
 import { DIAL_ORDER, SCALE } from '../lib/scoring';
 import type { AxisResult } from '../lib/scoring';
 import type { Question } from '../lib/types';
-import { Glyph } from './Glyph';
+import { AXIS_ICON, AXIS_POLES, groupTone, poleTone } from '../lib/palette';
+import { Icon } from './Icon';
 
 interface QuizProps {
   question: Question;
@@ -15,6 +16,15 @@ interface QuizProps {
   onAnswer: (value: number) => void;
   onBack: () => void;
   onExit: () => void;
+}
+
+/** Colour of the pole a chosen answer leans toward. Neutral answers stay ink. */
+function leanColour(question: Question, value: number | undefined): string {
+  if (value === undefined || value === 0) return 'var(--ink)';
+  const [a] = AXIS_POLES[question.axis] ?? [''];
+  const agreeSide = question.agree_pole === a ? 'a' : 'b';
+  const side = value > 0 ? agreeSide : agreeSide === 'a' ? 'b' : 'a';
+  return poleTone(question.axis, side);
 }
 
 export function Quiz({
@@ -31,6 +41,7 @@ export function Quiz({
 }: QuizProps) {
   const current = axes.find((a) => a.id === question.axis);
   const selectedLabel = SCALE.find((s) => s.value === selected)?.label;
+  const tone = groupTone(question.axis);
 
   // Ticks are grouped by axis. Statements are stored in axis order, so each group is contiguous.
   let offset = 0;
@@ -43,8 +54,8 @@ export function Quiz({
   return (
     <section className="quiz">
       <div className="quiz-head">
-        <span className="axis-name">
-          <Glyph id={question.axis} size={18} />
+        <span className="axis-name" style={{ color: tone }}>
+          <Icon name={AXIS_ICON[question.axis]} size={24} />
           {current?.name}
         </span>
         <span className="count">{index + 1} of {total}</span>
@@ -56,7 +67,7 @@ export function Quiz({
             {Array.from({ length: g.length }, (_, k) => {
               const i = g.start + k;
               const state = i === index ? 'current' : done[i] ? 'done' : 'todo';
-              return <span key={i} className={`tick ${state}`} />;
+              return <span key={i} className={`tick ${state}`} style={{ background: state === 'todo' ? undefined : groupTone(g.id) }} />;
             })}
           </div>
         ))}
@@ -68,6 +79,7 @@ export function Quiz({
         {DIAL_ORDER.map((option, i) => {
           const isSelected = selected === option.value;
           const magnitude = Math.abs(option.value);
+          const colour = isSelected ? leanColour(question, option.value) : undefined;
           return (
             <button
               key={option.value}
@@ -78,7 +90,7 @@ export function Quiz({
               className={isSelected ? 'rule-option selected' : 'rule-option'}
               onClick={() => onAnswer(option.value)}
             >
-              <span className={`rule-mark mag-${magnitude}`} aria-hidden="true" />
+              <span className={`rule-mark mag-${magnitude}`} style={colour ? { background: colour } : undefined} aria-hidden="true" />
               <kbd aria-hidden="true">{i + 1}</kbd>
             </button>
           );
@@ -86,7 +98,7 @@ export function Quiz({
       </div>
       <div className="rule-ends" aria-hidden="true">
         <span>Strongly disagree</span>
-        <span className="rule-now">{selectedLabel ?? 'No answer yet'}</span>
+        <span className="rule-now" style={{ color: leanColour(question, selected) }}>{selectedLabel ?? 'No answer yet'}</span>
         <span>Strongly agree</span>
       </div>
 
