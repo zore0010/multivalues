@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import type { CSSProperties } from 'react';
 import { describeAxis, type AxisResult } from '../lib/scoring';
 import { overallSummary } from '../lib/summary';
+import { AXIS_ICON, groupTone, poleTone } from '../lib/palette';
 import { saveAsImage, saveAsPdf } from '../lib/export';
 import { Cross } from './Cross';
-import { Glyph } from './Glyph';
+import { Icon } from './Icon';
 
 interface ResultsProps {
   axes: AxisResult[];
@@ -43,7 +43,8 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
           <p key={line} className="summary">{line}</p>
         ))}
         <p className="how">
-          Each line is one axis. The mark shows where your answers fall between its two poles.
+          Each line is one axis. The mark shows where your answers fall between its two poles, in
+          the colour of the pole you lean toward.
         </p>
       </div>
 
@@ -58,30 +59,35 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
       {error && <p className="error" role="alert">{error}</p>}
 
       <div className="rows">
-        {axes.map((r) => (
-          <section key={r.id} className="row" aria-labelledby={`row-${r.id}`}>
-            <header className="row-head">
-              <Glyph id={r.id} size={20} />
-              <h2 id={`row-${r.id}`}>{r.name}</h2>
-              <span className="strength-word">{r.strength}</span>
-            </header>
+        {axes.map((r) => {
+          const leadSide = r.shareA >= 50 ? 'a' : 'b';
+          return (
+            <section key={r.id} className="row" aria-labelledby={`row-${r.id}`}>
+              <header className="row-head">
+                <span className="axis-icon" style={{ color: groupTone(r.id) }}>
+                  <Icon name={AXIS_ICON[r.id]} size={28} />
+                </span>
+                <h2 id={`row-${r.id}`}>{r.name}</h2>
+                <span className="strength-word" style={{ color: poleTone(r.id, leadSide) }}>{r.strength}</span>
+              </header>
 
-            <div
-              className="split"
-              role="img"
-              aria-label={`${r.labelA} ${r.shareA} percent, ${r.labelB} ${r.shareB} percent`}
-              style={{ '--a': `${r.shareA}%` } as CSSProperties}
-            >
-              <span className="split-a" />
-            </div>
-            <div className="split-labels" aria-hidden="true">
-              <span>{r.labelA} {r.shareA}%</span>
-              <span>{r.shareB}% {r.labelB}</span>
-            </div>
+              <div
+                className="split"
+                role="img"
+                aria-label={`${r.labelA} ${r.shareA} percent, ${r.labelB} ${r.shareB} percent`}
+              >
+                <span className="split-a" style={{ width: `${r.shareA}%`, background: poleTone(r.id, 'a') }} />
+                <span className="split-b" style={{ width: `${r.shareB}%`, background: poleTone(r.id, 'b') }} />
+              </div>
+              <div className="split-labels" aria-hidden="true">
+                <span style={{ color: poleTone(r.id, 'a') }}>{r.labelA} {r.shareA}%</span>
+                <span style={{ color: poleTone(r.id, 'b') }}>{r.shareB}% {r.labelB}</span>
+              </div>
 
-            <p className="sentence">{describeAxis(r)}</p>
-          </section>
-        ))}
+              <p className="sentence">{describeAxis(r)}</p>
+            </section>
+          );
+        })}
       </div>
 
       <div className="nav">
