@@ -1,5 +1,6 @@
 import { crossGeometry, type CrossAxis } from '../lib/cross';
 import type { AxisResult } from '../lib/scoring';
+import { poleTone, poleId } from '../lib/palette';
 
 const SIZE = 340;
 const CENTER = SIZE / 2;
@@ -52,9 +53,9 @@ export function Cross({ results, showPoints = true, draw = false }: CrossProps) 
         const pa = labelPlace(a.poleA);
         const pb = labelPlace(a.poleB);
         return (
-          <g key={`${a.id}-labels`} className="pole-labels">
-            <text x={pa.x} y={pa.y} textAnchor={pa.anchor} className="pole">{a.poleA.label}</text>
-            <text x={pb.x} y={pb.y} textAnchor={pb.anchor} className="pole">{a.poleB.label}</text>
+          <g key={`${a.id}-labels`}>
+            <text x={pa.x} y={pa.y} textAnchor={pa.anchor} className="pole" style={{ fill: poleTone(a.id, 'a') }}>{a.poleA.label}</text>
+            <text x={pb.x} y={pb.y} textAnchor={pb.anchor} className="pole" style={{ fill: poleTone(a.id, 'b') }}>{a.poleB.label}</text>
           </g>
         );
       })}
@@ -67,11 +68,21 @@ export function Cross({ results, showPoints = true, draw = false }: CrossProps) 
       )}
 
       {showPoints &&
-        geometry.axes
-          .filter((a) => a.committed)
-          .map((a) => (
-            <circle key={`${a.id}-mark`} className="mark" cx={a.point.x} cy={a.point.y} r={6} />
-          ))}
+        geometry.axes.map((a, i) => {
+          if (!a.committed) return null;
+          const lead = results[i].shareA >= 50 ? 'a' : 'b';
+          return (
+            <circle
+              key={`${a.id}-mark`}
+              className="mark"
+              cx={a.point.x}
+              cy={a.point.y}
+              r={7}
+              style={{ fill: poleTone(a.id, lead) }}
+              data-pole={poleId(a.id, lead)}
+            />
+          );
+        })}
     </svg>
   );
 }
