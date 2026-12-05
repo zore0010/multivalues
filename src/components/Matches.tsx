@@ -36,12 +36,12 @@ export function Matches({ results }: MatchesProps) {
     {
       key: 'thinkers',
       title: 'Thinkers',
-      rows: toRows(top.thinkers, (e) => `${e.dates} · ${e.note}`),
+      rows: toRows(top.thinkers, (e) => e.dates),
     },
     {
       key: 'countries',
       title: 'Countries and eras',
-      rows: toRows(top.countries, (e) => `${e.period ? `${e.period} · ` : ''}${e.note}`),
+      rows: toRows(top.countries, (e) => e.period),
     },
   ];
 
@@ -50,11 +50,7 @@ export function Matches({ results }: MatchesProps) {
   return (
     <section className="matches" aria-labelledby="matches-title">
       <h2 id="matches-title">Closest thinkers and countries</h2>
-      <p className="matches-intro">
-        Ranked by how closely each example sits to your whole profile. Fit is the average of your
-        shares on the axes where the example takes a position, so it rewards agreement across
-        several axes, not one strong answer.
-      </p>
+      <p className="matches-intro">Ranked by overall fit across the axes each example covers.</p>
 
       {empty && (
         <p className="related-empty">
@@ -102,10 +98,7 @@ export function Matches({ results }: MatchesProps) {
         </div>
       )}
 
-      <p className="related-foot">
-        Examples are not endorsements, and the list is not complete. A high fit means the
-        positions match, not that the label fits you.
-      </p>
+      <p className="related-foot">Examples are not endorsements.</p>
     </section>
   );
 }
