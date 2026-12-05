@@ -19,10 +19,7 @@ export function IdeologyMatches({ results }: IdeologyMatchesProps) {
   return (
     <section className="ideologies" aria-labelledby="ideologies-title">
       <h2 id="ideologies-title">Closest ideologies</h2>
-      <p className="ideologies-intro">
-        Ranked by how closely each ideology sits to your whole profile. Fit is the average of your
-        shares on the axes where the ideology takes a position.
-      </p>
+      <p className="ideologies-intro">Ranked by overall fit across the axes each ideology covers.</p>
 
       {cards.length === 0 && (
         <p className="related-empty">
@@ -109,10 +106,7 @@ export function IdeologyMatches({ results }: IdeologyMatchesProps) {
         </>
       )}
 
-      <p className="related-foot">
-        Examples are not endorsements, and the list is not complete. A high fit means the positions
-        match, not that the label fits you.
-      </p>
+      <p className="related-foot">Examples are not endorsements.</p>
     </section>
   );
 }
