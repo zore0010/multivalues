@@ -1,15 +1,17 @@
 import type { QuestionSet } from './types';
 
-/** Five-point scale. Values are signed: positive means agreement. */
+/** Seven-point scale, top to bottom in the quiz. Values are signed: positive means agreement. */
 export const SCALE = [
-  { value: 2, label: 'Strongly agree' },
-  { value: 1, label: 'Agree' },
-  { value: 0, label: 'Neutral or it depends' },
-  { value: -1, label: 'Disagree' },
-  { value: -2, label: 'Strongly disagree' },
+  { value: 3, label: 'Strongly agree' },
+  { value: 2, label: 'Agree' },
+  { value: 1, label: 'Somewhat agree' },
+  { value: 0, label: 'Neutral' },
+  { value: -1, label: 'Somewhat disagree' },
+  { value: -2, label: 'Disagree' },
+  { value: -3, label: 'Strongly disagree' },
 ] as const;
 
-/** Same options in the quiz's top-to-bottom order, answered by keys 1 to 5. */
+/** Same options in the quiz's top-to-bottom order, answered by keys 1 to 7. */
 export const DIAL_ORDER = [...SCALE];
 
 export type Answers = Record<string, number>;
