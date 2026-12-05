@@ -1,0 +1,61 @@
+/* Result page in the same card language as the quiz question card. */
+
+.result-card {
+  --quiz-accent: var(--ink);
+  margin-top: 1.25rem;
+  padding: 1.6rem 1.4rem 1.8rem;
+}
+
+.result-card .figure {
+  margin: 1.25rem auto 0;
+}
+
+.result-card .reading {
+  position: relative;
+  z-index: 1;
+  margin-top: 1.25rem;
+}
+
+.axis-result {
+  margin-top: 1rem;
+  padding: 1.5rem 1.4rem 1.6rem;
+}
+
+.axis-result .question-watermark {
+  font-size: 4.4rem;
+}
+
+.axis-result h2 {
+  position: relative;
+  z-index: 1;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.7rem;
+  line-height: 1.1;
+  margin-top: 1rem;
+}
+
+.axis-result .split {
+  position: relative;
+  z-index: 1;
+}
+
+.axis-result .split-labels,
+.axis-result .sentence {
+  position: relative;
+  z-index: 1;
+}
+
+.badge-strength {
+  font-weight: 600;
+}
+
+.fit-limited {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ideology-card .fit-meter {
+  opacity: 0.9;
+}
