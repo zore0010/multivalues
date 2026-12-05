@@ -27,6 +27,7 @@ function toRows<T extends ReferenceEntry>(matches: Match<T>[], meta: (entry: T) 
 /**
  * The closest thinkers and country examples for the profile as a whole.
  * Fit is the average of your shares on the poles an entry is tagged with.
+ * Fewer than three axes of evidence gives "Limited evidence" instead of a percentage.
  */
 export function Matches({ results }: MatchesProps) {
   const top = topMatches(REFERENCES, results);
@@ -35,12 +36,12 @@ export function Matches({ results }: MatchesProps) {
     {
       key: 'thinkers',
       title: 'Thinkers',
-      rows: toRows(top.thinkers, (e) => `${e.dates} · ${e.note}`),
+      rows: toRows(top.thinkers, (e) => e.dates),
     },
     {
       key: 'countries',
       title: 'Countries and eras',
-      rows: toRows(top.countries, (e) => `${e.period ? `${e.period} · ` : ''}${e.note}`),
+      rows: toRows(top.countries, (e) => e.period),
     },
   ];
 
@@ -49,11 +50,7 @@ export function Matches({ results }: MatchesProps) {
   return (
     <section className="matches" aria-labelledby="matches-title">
       <h2 id="matches-title">Closest thinkers and countries</h2>
-      <p className="matches-intro">
-        Ranked by how closely each example sits to your whole profile. Fit is the average of your
-        shares on the axes where the example takes a position, so it rewards agreement across
-        several axes, not one strong answer.
-      </p>
+      <p className="matches-intro">Ranked by overall fit across the axes each example covers.</p>
 
       {empty && (
         <p className="related-empty">
@@ -74,12 +71,18 @@ export function Matches({ results }: MatchesProps) {
                       <div className="match-head">
                         <span className="match-name">{m.name}</span>
                         <span className="match-score">
-                          {m.fit}%<small>fit</small>
+                          {m.poles.length < 3 ? (
+                            'Limited evidence'
+                          ) : (
+                            <>
+                              {m.fit}%<small>fit</small>
+                            </>
+                          )}
                         </span>
                       </div>
                       <p className="match-note">{m.meta}</p>
                       <div className="match-poles">
-                        <span className="match-tags">{m.poles.length} axes compared</span>
+                        <span className="match-tags">{m.poles.length} of 12 axes</span>
                         {m.poles.map((p) => (
                           <span key={p.pole} style={{ color: `var(--pole-${p.pole})` }}>
                             {p.label} {p.share}%
@@ -95,10 +98,7 @@ export function Matches({ results }: MatchesProps) {
         </div>
       )}
 
-      <p className="related-foot">
-        Examples are not endorsements, and the list is not complete. A high fit means the
-        positions match, not that the label fits you.
-      </p>
+      <p className="related-foot">Examples are not endorsements.</p>
     </section>
   );
 }
