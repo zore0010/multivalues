@@ -63,10 +63,6 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
           {summary.map((line) => (
             <p key={line} className="summary">{line}</p>
           ))}
-          <p className="how">
-            Each spoke is one axis. Its length, colour and icon show the pole your answers lean
-            toward.
-          </p>
         </div>
       </article>
 
@@ -79,10 +75,6 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
         </button>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-
-      <IdeologyMatches results={axes} />
-
-      <Matches results={axes} />
 
       <div className="rows">
         {axes.map((r, i) => {
@@ -134,6 +126,10 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
           );
         })}
       </div>
+
+      <IdeologyMatches results={axes} />
+
+      <Matches results={axes} />
 
       <div className="nav">
         <button type="button" className="text-button" onClick={onBack}>
