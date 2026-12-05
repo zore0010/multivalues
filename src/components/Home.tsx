@@ -1,6 +1,6 @@
 import type { AxisResult } from '../lib/scoring';
 import { AXIS_ICON, groupTone, poleTone } from '../lib/palette';
-import { Cross } from './Cross';
+import { Wheel } from './Wheel';
 import { Icon } from './Icon';
 
 interface HomeProps {
@@ -17,13 +17,13 @@ export function Home({ results, answered, total, onStart, onContinue, onResults,
   return (
     <section className="home">
       <h1 className="hero">
-        Four lines.
+        Twelve axes.
         <br />
         Sixty statements.
       </h1>
 
       <div className="figure home-figure">
-        <Cross results={results} showPoints={false} draw />
+        <Wheel results={results} showPoints={false} draw />
       </div>
 
       <p className="lede">

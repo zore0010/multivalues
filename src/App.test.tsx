@@ -5,7 +5,7 @@ import raw from '../data/base-60.json';
 
 const questions = (raw as unknown as { questions: { id: string }[] }).questions;
 const ids = questions.map((q) => q.id);
-const KEY = 'multivalues:base-60:progress:v1';
+const KEY = 'multivalues:base-60:progress:v2';
 
 function saved(): { answers: Record<string, number>; index: number } {
   return JSON.parse(window.localStorage.getItem(KEY) ?? 'null');
@@ -69,7 +69,7 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
   });
 
-  it('completes all 60 statements and shows the four axes', () => {
+  it('completes all 60 statements and shows the twelve axes', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     for (let i = 0; i < ids.length; i++) {
@@ -81,9 +81,24 @@ describe('App', () => {
     expect(heading).toBeTruthy();
 
     const main = heading.closest('section') as HTMLElement;
-    for (const name of ['Economy', 'Governance', 'Society', 'Scope']) {
+    for (const name of [
+      'Ownership',
+      'Direction',
+      'Trade',
+      'Order',
+      'Mandate',
+      'Territory',
+      'Customs',
+      'Faith',
+      'Belonging',
+      'Innovation',
+      'Force',
+      'Sovereignty',
+    ]) {
       expect(within(main).getByRole('heading', { name })).toBeTruthy();
     }
+
+    expect(within(main).getByRole('heading', { name: 'Closest matches' })).toBeTruthy();
   });
 
   it('shows results from a saved, finished test', () => {
@@ -93,7 +108,8 @@ describe('App', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'See results' }));
     expect(screen.getByRole('heading', { name: 'Your results' })).toBeTruthy();
-    expect(screen.getAllByText('Neutral on this axis. No committed answers.')).toHaveLength(4);
+    expect(screen.getAllByText('Neutral on this axis. No committed answers.')).toHaveLength(12);
+    expect(screen.getByText(/Not enough committed answers to rank examples yet/)).toBeTruthy();
   });
 
   it('start over clears saved answers after confirmation', () => {

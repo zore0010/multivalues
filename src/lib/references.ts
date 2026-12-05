@@ -1,28 +1,23 @@
 import raw from '../../data/references.json';
-import { AXIS_POLES } from './palette';
+import { ALL_POLES as POLES } from './palette';
 
-export interface Thinker {
+export interface ReferenceEntry {
   id: string;
   name: string;
+  /** The poles this entry is associated with. At least one. */
+  poles: string[];
+  note: string;
+}
+
+export interface Thinker extends ReferenceEntry {
   dates: string;
-  pole: string;
-  note: string;
 }
 
-export interface CountryExample {
-  id: string;
-  name: string;
+export interface CountryExample extends ReferenceEntry {
   period: string;
-  pole: string;
-  note: string;
 }
 
-export interface Ideology {
-  id: string;
-  name: string;
-  pole: string;
-  note: string;
-}
+export interface Ideology extends ReferenceEntry {}
 
 export interface References {
   thinkers: Thinker[];
@@ -35,13 +30,14 @@ const DATA = raw as unknown as References;
 export const REFERENCES: References = DATA;
 
 /** Every pole id that appears in an axis, in order. */
-export const ALL_POLES: string[] = Object.values(AXIS_POLES).flat();
+export const ALL_POLES: string[] = POLES;
 
-/** The references tagged with one pole. */
+/** Every entry tagged with one pole. */
 export function referencesFor(poleId: string): References {
+  const tagged = (entry: ReferenceEntry) => entry.poles.includes(poleId);
   return {
-    thinkers: DATA.thinkers.filter((t) => t.pole === poleId),
-    countries: DATA.countries.filter((c) => c.pole === poleId),
-    ideologies: DATA.ideologies.filter((i) => i.pole === poleId),
+    thinkers: DATA.thinkers.filter(tagged),
+    countries: DATA.countries.filter(tagged),
+    ideologies: DATA.ideologies.filter(tagged),
   };
 }

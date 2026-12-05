@@ -13,12 +13,23 @@ function axis(results: ReturnType<typeof computeAxes>, id: string) {
 }
 
 describe('question set', () => {
-  it('has 60 statements across 4 axes with 15 each', () => {
+  it('has 60 statements across 12 axes with five each', () => {
     expect(set.questions).toHaveLength(60);
-    expect(Object.keys(set.axes)).toHaveLength(4);
+    expect(Object.keys(set.axes)).toHaveLength(12);
     for (const id of Object.keys(set.axes)) {
-      expect(set.questions.filter((q) => q.axis === id)).toHaveLength(15);
+      expect(set.questions.filter((q) => q.axis === id)).toHaveLength(5);
     }
+  });
+
+  it('keeps statements grouped by axis, so the quiz ticks stay contiguous', () => {
+    const seen: string[] = [];
+    for (const q of set.questions) {
+      if (seen[seen.length - 1] !== q.axis) {
+        expect(seen).not.toContain(q.axis);
+        seen.push(q.axis);
+      }
+    }
+    expect(seen).toEqual(Object.keys(set.axes));
   });
 
   it('has unique ids and an agree pole that belongs to its axis', () => {
@@ -28,11 +39,21 @@ describe('question set', () => {
       expect(poles).toContain(q.agree_pole);
     }
   });
+
+  it('balances statements across both poles, two or three on each', () => {
+    for (const [id, def] of Object.entries(set.axes)) {
+      const onA = set.questions.filter((q) => q.axis === id && q.agree_pole === def.poles[0]);
+      const onB = set.questions.filter((q) => q.axis === id && q.agree_pole === def.poles[1]);
+      expect(onA.length).toBeGreaterThanOrEqual(2);
+      expect(onB.length).toBeGreaterThanOrEqual(2);
+      expect(onA.length + onB.length).toBe(5);
+    }
+  });
 });
 
 describe('computeAxes', () => {
   it('treats no answers as a neutral 50/50 split', () => {
-    const r = axis(computeAxes(set, {}), 'economy');
+    const r = axis(computeAxes(set, {}), 'ownership');
     expect(r.shareA).toBe(50);
     expect(r.shareB).toBe(50);
     expect(r.leader).toBe('none');
@@ -41,49 +62,62 @@ describe('computeAxes', () => {
 
   it('treats all-neutral answers the same as no answers', () => {
     const all = Object.fromEntries(ids.map((id) => [id, 0]));
-    const r = axis(computeAxes(set, all), 'governance');
+    const r = axis(computeAxes(set, all), 'direction');
     expect(r.leader).toBe('none');
     expect(r.shareA).toBe(50);
   });
 
   it('gives the agreed pole the full share when only that pole is endorsed', () => {
-    // E01 agrees with "markets" (pole A of economy).
-    const r = axis(computeAxes(set, { E01: 3 }), 'economy');
+    // OW01 agrees with private ownership (pole A of ownership).
+    const r = axis(computeAxes(set, { OW01: 3 }), 'ownership');
     expect(r.shareA).toBe(100);
     expect(r.shareB).toBe(0);
     expect(r.leader).toBe('a');
     expect(r.strength).toBe('Very strong');
+    expect(r.labelA).toBe('Private');
   });
 
   it('moves toward the opposite pole when a statement is strongly disagreed with', () => {
-    // Disagreeing with E01 (a markets statement) pushes toward equality.
-    const r = axis(computeAxes(set, { E01: -3 }), 'economy');
+    // Disagreeing with OW01 (a private statement) pushes toward public ownership.
+    const r = axis(computeAxes(set, { OW01: -3 }), 'ownership');
     expect(r.shareA).toBe(0);
     expect(r.leader).toBe('b');
-    expect(r.labelB).toBe('Equality');
+    expect(r.labelB).toBe('Public');
   });
 
   it('pushes toward pole B when agreeing with a pole-B statement', () => {
-    // E02 is an equality statement (pole B of economy).
-    const r = axis(computeAxes(set, { E02: 3 }), 'economy');
+    // OW02 is a public ownership statement (pole B of ownership).
+    const r = axis(computeAxes(set, { OW02: 3 }), 'ownership');
     expect(r.shareA).toBe(0);
     expect(r.leader).toBe('b');
   });
 
   it('balances equal evidence on both poles', () => {
-    const r = axis(computeAxes(set, { E01: 2, E02: 2 }), 'economy');
+    // Every private and every public statement endorsed equally: means of 2 and 2.
+    const r = axis(
+      computeAxes(set, { OW01: 2, OW02: 2, OW03: 2, OW04: 2, OW05: 2 }),
+      'ownership',
+    );
     expect(r.shareA).toBe(50);
     expect(r.leader).toBe('center');
     expect(describeAxis(r)).toBe('Balanced between the two poles.');
   });
 
   it('weights answers by strength', () => {
-    // markets +3 gives 3 to A; equality +1 gives 1 to B. Share A = 75.
-    const r = axis(computeAxes(set, { E01: 3, E02: 1 }), 'economy');
-    expect(r.shareA).toBe(75);
-    expect(r.shareB).toBe(25);
+    // Private +3 gives a mean of 1 across its three statements; public +1 gives 0.5
+    // across its two. Share A = 1 / 1.5 = 67.
+    const r = axis(computeAxes(set, { OW01: 3, OW02: 1 }), 'ownership');
+    expect(r.shareA).toBe(67);
+    expect(r.shareB).toBe(33);
     expect(r.strength).toBe('Strong');
-    expect(describeAxis(r)).toBe('Strong lean toward Markets.');
+    expect(describeAxis(r)).toBe('Strong lean toward Private.');
+  });
+
+  it('does not favour the side with more statements when both sides get equal support', () => {
+    // Every statement endorsed equally: the three-statement side must not outweigh the two.
+    const r = axis(computeAxes(set, Object.fromEntries(ids.map((id) => [id, 3]))), 'ownership');
+    expect(r.shareA).toBe(50);
+    expect(r.leader).toBe('center');
   });
 
   it('keeps the two shares summing to 100 for any answer pattern', () => {
@@ -96,7 +130,7 @@ describe('computeAxes', () => {
   });
 
   it('does not let other axes affect a result', () => {
-    const r = axis(computeAxes(set, { G01: 3 }), 'economy');
+    const r = axis(computeAxes(set, { DI01: 3 }), 'ownership');
     expect(r.answered).toBe(0);
     expect(r.leader).toBe('none');
   });

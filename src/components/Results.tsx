@@ -3,7 +3,8 @@ import { describeAxis, type AxisResult } from '../lib/scoring';
 import { overallSummary } from '../lib/summary';
 import { AXIS_ICON, groupTone, poleTone } from '../lib/palette';
 import { saveAsImage, saveAsPdf } from '../lib/export';
-import { Cross } from './Cross';
+import { Wheel } from './Wheel';
+import { Matches } from './Matches';
 import { Related } from './Related';
 import { Icon } from './Icon';
 
@@ -36,7 +37,7 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
       <h1 className="title">Your results</h1>
 
       <div className="figure">
-        <Cross results={axes} />
+        <Wheel results={axes} />
       </div>
 
       <div className="reading">
@@ -44,10 +45,12 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
           <p key={line} className="summary">{line}</p>
         ))}
         <p className="how">
-          Each line is one axis. The mark shows where your answers fall between its two poles, in
-          the colour of the pole you lean toward.
+          Each spoke is one axis. Its length, colour and icon show the pole your answers lean
+          toward. The arcs mark the four groups: economy, state, society and world.
         </p>
       </div>
+
+      <Matches results={axes} />
 
       <div className="export">
         <button type="button" className="primary" onClick={() => run('image')} disabled={busy !== null}>
@@ -61,7 +64,7 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
 
       <div className="rows">
         {axes.map((r) => {
-          const leadSide = r.shareA >= 50 ? 'a' : 'b';
+          const leadSide = r.leader === 'a' ? 'a' : r.leader === 'b' ? 'b' : null;
           return (
             <section key={r.id} className="row" aria-labelledby={`row-${r.id}`}>
               <header className="row-head">
@@ -69,7 +72,12 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
                   <Icon name={AXIS_ICON[r.id]} size={28} />
                 </span>
                 <h2 id={`row-${r.id}`}>{r.name}</h2>
-                <span className="strength-word" style={{ color: poleTone(r.id, leadSide) }}>{r.strength}</span>
+                <span
+                  className="strength-word"
+                  style={leadSide ? { color: poleTone(r.id, leadSide) } : undefined}
+                >
+                  {r.strength}
+                </span>
               </header>
 
               <div

@@ -8,28 +8,37 @@ const all = [
 ];
 
 describe('reference data', () => {
-  it('has the approved number of entries', () => {
-    expect(REFERENCES.thinkers).toHaveLength(32);
-    expect(REFERENCES.countries).toHaveLength(40);
-    expect(REFERENCES.ideologies).toHaveLength(32);
+  it('has the expected number of entries', () => {
+    expect(REFERENCES.thinkers).toHaveLength(53);
+    expect(REFERENCES.countries).toHaveLength(67);
+    expect(REFERENCES.ideologies).toHaveLength(43);
   });
 
-  it('gives every thinker and ideology four entries per pole', () => {
+  it('gives every pole at least three examples in every category', () => {
     for (const pole of ALL_POLES) {
-      expect(referencesFor(pole).thinkers).toHaveLength(4);
-      expect(referencesFor(pole).ideologies).toHaveLength(4);
+      expect(referencesFor(pole).thinkers.length).toBeGreaterThanOrEqual(3);
+      expect(referencesFor(pole).countries.length).toBeGreaterThanOrEqual(3);
+      expect(referencesFor(pole).ideologies.length).toBeGreaterThanOrEqual(3);
     }
   });
 
-  it('gives every pole at least four country examples', () => {
-    for (const pole of ALL_POLES) {
-      expect(referencesFor(pole).countries.length).toBeGreaterThanOrEqual(4);
-    }
-  });
-
-  it('tags every entry with a real pole', () => {
+  it('tags every entry with one to four real, distinct poles', () => {
     for (const entry of all) {
-      expect(ALL_POLES).toContain(entry.pole);
+      expect(entry.poles.length).toBeGreaterThanOrEqual(1);
+      expect(entry.poles.length).toBeLessThanOrEqual(4);
+      expect(new Set(entry.poles).size).toBe(entry.poles.length);
+      for (const pole of entry.poles) {
+        expect(ALL_POLES).toContain(pole);
+      }
+    }
+  });
+
+  it('keeps the fields each category needs', () => {
+    for (const thinker of REFERENCES.thinkers) {
+      expect(thinker.dates.trim().length).toBeGreaterThan(0);
+    }
+    for (const country of REFERENCES.countries) {
+      expect(typeof country.period).toBe('string');
     }
   });
 

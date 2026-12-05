@@ -3,7 +3,8 @@ export interface SavedProgress {
   index: number;
 }
 
-const KEY = 'multivalues:base-60:progress:v1';
+// v2: the twelve-axis question set replaced the four-axis set, so old ids must not load.
+const KEY = 'multivalues:base-60:progress:v2';
 
 /**
  * Reads saved progress. Anything malformed is ignored, so a corrupted

@@ -22,6 +22,10 @@ export type Strength = 'Centrist' | 'Moderate' | 'Strong' | 'Very strong' | 'Neu
 export interface AxisResult {
   id: string;
   name: string;
+  /** Pole id on side A, e.g. 'private'. */
+  poleA: string;
+  /** Pole id on side B, e.g. 'public'. */
+  poleB: string;
   labelA: string;
   labelB: string;
   /** Integer share for pole A. Pole B is 100 - shareA. */
@@ -46,20 +50,27 @@ export function strengthFor(share: number): Strength {
 
 /**
  * Two-pole split per axis, as in docs/scoring.md.
- * For a statement with value v: agreement (v > 0) pushes toward its agree_pole,
- * disagreement (v < 0) pushes toward the opposite pole, and neutral (0) adds nothing.
+ *
+ * Each pole's evidence is averaged over the statements tagged to it, so an axis
+ * written with three statements on one pole and two on the other does not
+ * favour the larger side when someone agrees with everything.
  */
 export function computeAxes(set: QuestionSet, answers: Answers): AxisResult[] {
   return Object.entries(set.axes).map(([id, def]) => {
     const [poleA, poleB] = def.poles;
     let a = 0;
     let b = 0;
+    let countA = 0;
+    let countB = 0;
     let answered = 0;
     let total = 0;
 
     for (const q of set.questions) {
       if (q.axis !== id) continue;
       total += 1;
+      if (q.agree_pole === poleA) countA += 1;
+      else countB += 1;
+
       const v = answers[q.id];
       if (typeof v !== 'number') continue;
       answered += 1;
@@ -75,8 +86,10 @@ export function computeAxes(set: QuestionSet, answers: Answers): AxisResult[] {
       }
     }
 
-    const sum = a + b;
-    const shareA = sum === 0 ? 50 : Math.round((a / sum) * 100);
+    const meanA = countA === 0 ? 0 : a / countA;
+    const meanB = countB === 0 ? 0 : b / countB;
+    const sum = meanA + meanB;
+    const shareA = sum === 0 ? 50 : Math.round((meanA / sum) * 100);
     const shareB = 100 - shareA;
     const leader: Leader =
       sum === 0 ? 'none' : shareA > 50 ? 'a' : shareA < 50 ? 'b' : 'center';
@@ -85,6 +98,8 @@ export function computeAxes(set: QuestionSet, answers: Answers): AxisResult[] {
     return {
       id,
       name: def.name,
+      poleA,
+      poleB,
       labelA: def.labels[poleA],
       labelB: def.labels[poleB],
       shareA,
@@ -95,6 +110,25 @@ export function computeAxes(set: QuestionSet, answers: Answers): AxisResult[] {
       total,
     };
   });
+}
+
+/** Your share on one pole of an axis, whichever side it is on. */
+export function shareForPole(result: AxisResult, pole: string): number | null {
+  if (pole === result.poleA) return result.shareA;
+  if (pole === result.poleB) return result.shareB;
+  return null;
+}
+
+/** The pole you lean toward on one axis, or null when there is no lean. */
+export function leadingPole(result: AxisResult): string | null {
+  if (result.leader === 'a') return result.poleA;
+  if (result.leader === 'b') return result.poleB;
+  return null;
+}
+
+/** How lopsided an axis is, from 0 (50/50) to 1 (100/0). */
+export function leanStrength(result: AxisResult): number {
+  return Math.abs(result.shareA - 50) / 50;
 }
 
 /** One plain sentence describing an axis result. */

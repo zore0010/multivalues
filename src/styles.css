@@ -1,7 +1,8 @@
 /*
   Visual direction: a survey instrument. Ink on pale paper, or pale ink on deep blue-black.
   Newsreader carries statements and headings. Instrument Sans carries the interface.
-  One accent, survey red, marks the answer. Nothing else is coloured.
+  Each pole keeps its own colour, taken from the approved colour preview; the four groups
+  set the wider bands on the wheel. Source of truth: src/lib/palette.ts.
 */
 
 :root {
@@ -10,19 +11,37 @@
   --muted: #5d6b73;
   --rule: #c5cec7;
   --mark: #c8402a;
-  /* Pole colours (lib/palette.ts is the source of truth; keep these in step). */
-  --pole-markets: #855e1b;
-  --pole-equality: #5c731f;
+
+  --pole-private: #9f4f21;
+  --pole-public: #6f6f1d;
+  --pole-free-market: #855e1b;
+  --pole-planning: #5c731f;
+  --pole-open-trade: #706717;
+  --pole-protected: #487720;
   --pole-liberty: #216a9f;
   --pole-authority: #625cd4;
+  --pole-open-contest: #2b5ed4;
+  --pole-strong-leadership: #7c52d1;
+  --pole-devolved: #5454dc;
+  --pole-unified: #9940cc;
   --pole-tradition: #187431;
   --pole-progress: #20776e;
-  --pole-national: #b74731;
-  --pole-global: #bc276c;
+  --pole-secular: #187446;
+  --pole-faith-led: #237683;
+  --pole-plurality: #17725a;
+  --pole-shared-identity: #29719b;
+  --pole-technology: #17726f;
+  --pole-nature: #336bbf;
+  --pole-negotiation: #ae24ae;
+  --pole-armed-strength: #c13367;
+  --pole-global-cooperation: #bc276c;
+  --pole-national-independence: #b74731;
+
   --group-economy: #b87735;
   --group-state: #5984cf;
   --group-society: #2c9661;
   --group-world: #cf59b1;
+
   --display: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
   --text: 'Instrument Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: light;
@@ -34,14 +53,32 @@ html[data-theme='dark'] {
   --muted: #93a4ae;
   --rule: #2a3b47;
   --mark: #f08a66;
-  --pole-markets: #b8801e;
-  --pole-equality: #708e1d;
+
+  --pole-private: #dc6825;
+  --pole-public: #89891c;
+  --pole-free-market: #b8801e;
+  --pole-planning: #708e1d;
+  --pole-open-trade: #998c19;
+  --pole-protected: #55931e;
   --pole-liberty: #2590dc;
   --pole-authority: #7c77e3;
+  --pole-open-contest: #5f87e5;
+  --pole-strong-leadership: #956fe2;
+  --pole-devolved: #7f7fea;
+  --pole-unified: #b060de;
   --pole-tradition: #1aa13e;
   --pole-progress: #1e9388;
-  --pole-national: #d95d44;
-  --pole-global: #e45799;
+  --pole-secular: #1a9e5c;
+  --pole-faith-led: #2191a3;
+  --pole-plurality: #1a9e7b;
+  --pole-shared-identity: #288bc4;
+  --pole-technology: #199994;
+  --pole-nature: #4983da;
+  --pole-negotiation: #e042e0;
+  --pole-armed-strength: #dc5385;
+  --pole-global-cooperation: #e45799;
+  --pole-national-independence: #d95d44;
+
   --group-economy: #955d25;
   --group-state: #3167c4;
   --group-society: #1f7a4d;
@@ -192,70 +229,70 @@ main {
   margin-top: 0.75rem;
 }
 
-/* The cross */
+/* The wheel */
 
 .figure {
-  margin: 2rem auto 0;
-  max-width: 24rem;
+  margin: 1.5rem auto 0;
+  max-width: 26rem;
 }
 
 .home-figure {
-  max-width: 20rem;
-  margin-left: -0.5rem;
+  max-width: 21rem;
+  margin-left: 0;
 }
 
-.cross {
+.wheel {
   width: 100%;
   height: auto;
   overflow: visible;
 }
 
-.cross-line {
-  stroke: var(--ink);
-  stroke-width: 1.25;
-  stroke-linecap: butt;
-  opacity: 0.85;
+.wheel-guide {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
 }
 
-.pole {
-  font-family: var(--text);
-  font-size: 13px;
-  fill: var(--muted);
+.wheel-arc {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.9;
 }
 
-.shape {
-  fill: color-mix(in srgb, var(--ink) 8%, transparent);
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  transform-origin: 170px 170px;
-  animation: shape-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+.wheel-spoke {
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.9;
 }
 
-.mark {
+.wheel-tip {
+  animation: tip-in 0.5s ease both;
+}
+
+.wheel-hub {
   fill: var(--ink);
 }
 
-.cross.draw .cross-line {
-  stroke-dasharray: 236;
-  stroke-dashoffset: 236;
-  animation: draw-line 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+.wheel.draw .wheel-spoke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw-spoke 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
 }
 
-@keyframes draw-line {
+@keyframes draw-spoke {
   to {
     stroke-dashoffset: 0;
   }
 }
 
-@keyframes shape-in {
+@keyframes tip-in {
   from {
     opacity: 0;
-    transform: scale(0.85);
   }
   to {
     opacity: 1;
-    transform: scale(1);
   }
 }
 
@@ -506,6 +543,94 @@ main {
   margin-top: 1.75rem;
 }
 
+/* Closest matches */
+
+.matches {
+  margin-top: 2.25rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 1.5rem;
+}
+
+.matches h2 {
+  font-size: 1.9rem;
+}
+
+.matches-intro {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin-top: 0.6rem;
+  max-width: 34rem;
+}
+
+.match-groups {
+  margin-top: 1.25rem;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.match-group h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.3rem;
+}
+
+.match-group ol {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.match {
+  padding: 0.7rem 0 0.8rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.match-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.match-name {
+  font-family: var(--display);
+  font-size: 1.15rem;
+}
+
+.match-score {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.match-score small {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+  margin-left: 0.2rem;
+}
+
+.match-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-top: 0.1rem;
+}
+
+.match-poles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.9rem;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.match-tags {
+  color: var(--muted);
+}
+
 .rows {
   margin-top: 2.25rem;
 }
@@ -568,14 +693,14 @@ main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cross.draw .cross-line,
-  .shape,
+  .wheel.draw .wheel-spoke,
+  .wheel-tip,
   .split-a,
   .split-b {
     animation: none;
     transition: none;
   }
-  .cross.draw .cross-line {
+  .wheel.draw .wheel-spoke {
     stroke-dashoffset: 0;
   }
 }

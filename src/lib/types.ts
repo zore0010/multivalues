@@ -1,5 +1,7 @@
 export interface AxisDef {
   name: string;
+  /** Which of the four groups the axis belongs to: economy, state, society, world. */
+  group: string;
   poles: [string, string];
   labels: Record<string, string>;
 }

@@ -1,7 +1,7 @@
 import type { AxisResult } from './scoring';
-import { crossGeometry } from './cross';
+import { wheelGeometry } from './wheel';
 import { overallSummary } from './summary';
-import { AXIS_ICON, groupHex, poleHex } from './palette';
+import { AXIS_ICON, GROUP_HEX, POLE_ICON, groupHex, poleHex, type Theme } from './palette';
 import { iconInner } from '../components/Icon';
 
 // Export uses the light palette, always. Same values as the page.
@@ -11,6 +11,7 @@ const PAPER = '#eef1eb';
 const INK = '#14212b';
 const MUTED = '#5d6b73';
 const RULE = '#c5cec7';
+const LIGHT: Theme = 'light';
 
 function font(size: number, weight = 400, family: 'display' | 'text' = 'text'): string {
   const face =
@@ -23,9 +24,10 @@ function font(size: number, weight = 400, family: 'display' | 'text' = 'text'): 
 async function ensureFonts(): Promise<void> {
   if (!document.fonts) return;
   await Promise.all([
-    document.fonts.load(font(72, 400, 'display')),
-    document.fonts.load(font(28, 400, 'text')),
-    document.fonts.load(font(28, 500, 'text')),
+    document.fonts.load(font(64, 500, 'display')),
+    document.fonts.load(font(26, 400, 'display')),
+    document.fonts.load(font(24, 400, 'text')),
+    document.fonts.load(font(15, 400, 'text')),
   ]);
 }
 
@@ -91,108 +93,138 @@ export async function drawResultsCard(canvas: HTMLCanvasElement, axes: AxisResul
 
   // Header
   ctx.fillStyle = INK;
-  ctx.font = font(72, 500, 'display');
+  ctx.font = font(64, 500, 'display');
   ctx.textAlign = 'left';
-  ctx.fillText('multivalues', 80, 138);
+  ctx.fillText('multivalues', 80, 116);
   ctx.fillStyle = MUTED;
-  ctx.font = font(26);
-  ctx.fillText('Your results from the base test', 80, 186);
+  ctx.font = font(24);
+  ctx.fillText('Your results from the base test', 80, 158);
   ctx.fillStyle = RULE;
-  ctx.fillRect(80, 220, W - 160, 2);
+  ctx.fillRect(80, 190, W - 160, 2);
 
-  // Cross
+  // Wheel: twelve spokes, four group arcs, an icon at each leaning tip.
   const cx = W / 2;
-  const cy = 480;
-  const radius = 180;
-  const g = crossGeometry(axes, cx, radius);
+  const cy = 425;
+  const radius = 145;
+  const hub = radius * 0.22;
+  const g = wheelGeometry(axes, { x: cx, y: cy }, radius);
 
   ctx.strokeStyle = RULE;
-  ctx.lineWidth = 2;
-  for (const a of g.axes) drawLine(ctx, a.poleB.at.x, a.poleB.at.y, a.poleA.at.x, a.poleA.at.y);
-
-  if (g.shape) {
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 4]);
+  for (const r of [hub, radius]) {
     ctx.beginPath();
-    g.shape.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(20, 33, 43, 0.08)';
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.5;
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  for (const arc of g.arcs) {
+    ctx.strokeStyle = GROUP_HEX[arc.group]?.[LIGHT] ?? INK;
+    ctx.beginPath();
+    ctx.arc(cx, cy, g.arcRadius, (arc.start * Math.PI) / 180, (arc.end * Math.PI) / 180);
     ctx.stroke();
   }
 
-  ctx.font = font(24);
-  g.axes.forEach((a, i) => {
-    const ends: Array<['a' | 'b', typeof a.poleA]> = [['a', a.poleA], ['b', a.poleB]];
-    for (const [side, end] of ends) {
-      const x = cx + end.dir.x * (radius + 22);
-      const y = cy + end.dir.y * (radius + 22);
-      ctx.fillStyle = poleHex(a.id, side);
-      ctx.textAlign = end.dir.x > 0.3 ? 'left' : end.dir.x < -0.3 ? 'right' : 'center';
-      ctx.fillText(end.label, x, y + (end.dir.y > 0.3 ? 26 : end.dir.y < -0.3 ? 0 : 8));
-    }
-    if (a.committed) {
-      const lead = axes[i].shareA >= 50 ? 'a' : 'b';
-      ctx.fillStyle = poleHex(a.id, lead);
+  for (const s of g.spokes) {
+    if (s.side && s.pole) {
+      const tone = poleHex(s.id, s.side, LIGHT);
+      ctx.strokeStyle = tone;
+      ctx.lineWidth = 2.5;
+      drawLine(ctx, cx, cy, s.tip.x, s.tip.y);
+
+      ctx.fillStyle = PAPER;
       ctx.beginPath();
-      ctx.arc(a.point.x, a.point.y, 10, 0, Math.PI * 2);
+      ctx.arc(s.tip.x, s.tip.y, 13, 0, Math.PI * 2);
       ctx.fill();
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = tone;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = tone;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      drawIcon(ctx, POLE_ICON[s.pole] ?? '', s.tip.x - 9, s.tip.y - 9, 18, tone);
+    } else {
+      // No committed answer: a plain spoke, with the axis icon at the rim.
+      ctx.strokeStyle = RULE;
+      ctx.lineWidth = 1.5;
+      drawLine(ctx, cx, cy, cx + Math.cos((s.angle * Math.PI) / 180) * radius, cy + Math.sin((s.angle * Math.PI) / 180) * radius);
+      const x = cx + Math.cos((s.angle * Math.PI) / 180) * radius;
+      const y = cy + Math.sin((s.angle * Math.PI) / 180) * radius;
+      drawIcon(ctx, AXIS_ICON[s.id] ?? '', x - 11, y - 11, 22, groupHex(s.id, LIGHT));
     }
-  });
+  }
+
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+  ctx.fill();
 
   // Summary
   ctx.textAlign = 'left';
   ctx.fillStyle = INK;
-  ctx.font = font(32, 400, 'display');
-  let y = 772;
+  ctx.font = font(26, 400, 'display');
+  let y = 666;
   for (const sentence of overallSummary(axes)) {
     for (const line of wrap(ctx, sentence, W - 160)) {
       ctx.fillText(line, 80, y);
-      y += 44;
+      y += 34;
     }
-    y += 6;
+    y += 4;
   }
 
-  // Rows
-  y = Math.max(y + 44, 904);
-  const barWidth = W - 160;
-  for (const r of axes) {
+  // Rows, two columns of six. Reading order is the axis order: left column, then right.
+  const rowsTop = Math.max(y + 22, 826);
+  const rowHeight = 64;
+  const columnWidth = 440;
+  const columns = [80, 560];
+  const half = Math.ceil(axes.length / 2);
+
+  axes.forEach((r, i) => {
+    const col = i < half ? 0 : 1;
+    const x = columns[col];
+    const rowY = rowsTop + (i % half) * rowHeight;
     const leadSide = r.shareA >= 50 ? 'a' : 'b';
 
-    drawIcon(ctx, AXIS_ICON[r.id], 80, y - 30, 34, groupHex(r.id));
+    drawIcon(ctx, AXIS_ICON[r.id] ?? '', x, rowY - 21, 26, groupHex(r.id, LIGHT));
     ctx.fillStyle = INK;
-    ctx.font = font(30, 400, 'display');
+    ctx.font = font(24, 400, 'display');
     ctx.textAlign = 'left';
-    ctx.fillText(r.name, 128, y);
+    ctx.fillText(r.name, x + 38, rowY);
 
-    ctx.fillStyle = poleHex(r.id, leadSide);
-    ctx.font = font(22);
+    ctx.fillStyle =
+      r.leader === 'none' || r.leader === 'center' ? MUTED : poleHex(r.id, leadSide, LIGHT);
+    ctx.font = font(17);
     ctx.textAlign = 'right';
-    ctx.fillText(r.strength, W - 80, y);
+    ctx.fillText(r.strength, x + columnWidth, rowY);
 
-    const barY = y + 14;
+    const barY = rowY + 13;
+    const barWidth = columnWidth - 38;
     ctx.fillStyle = RULE;
-    ctx.fillRect(80, barY, barWidth, 6);
-    ctx.fillStyle = poleHex(r.id, 'a');
-    ctx.fillRect(80, barY - 3, (barWidth * r.shareA) / 100, 12);
-    ctx.fillStyle = poleHex(r.id, 'b');
-    ctx.fillRect(80 + (barWidth * r.shareA) / 100, barY - 3, (barWidth * r.shareB) / 100, 12);
+    ctx.fillRect(x + 38, barY, barWidth, 6);
+    ctx.fillStyle = poleHex(r.id, 'a', LIGHT);
+    ctx.fillRect(x + 38, barY - 2, (barWidth * r.shareA) / 100, 10);
+    ctx.fillStyle = poleHex(r.id, 'b', LIGHT);
+    ctx.fillRect(x + 38 + (barWidth * r.shareA) / 100, barY - 2, (barWidth * r.shareB) / 100, 10);
 
-    ctx.font = font(22);
+    ctx.font = font(15);
     ctx.textAlign = 'left';
-    ctx.fillStyle = poleHex(r.id, 'a');
-    ctx.fillText(`${r.labelA} ${r.shareA}%`, 80, barY + 36);
+    ctx.fillStyle = poleHex(r.id, 'a', LIGHT);
+    ctx.fillText(`${r.labelA} ${r.shareA}%`, x + 38, barY + 31);
     ctx.textAlign = 'right';
-    ctx.fillStyle = poleHex(r.id, 'b');
-    ctx.fillText(`${r.shareB}% ${r.labelB}`, W - 80, barY + 36);
-    y += 92;
-  }
+    ctx.fillStyle = poleHex(r.id, 'b', LIGHT);
+    ctx.fillText(`${r.shareB}% ${r.labelB}`, x + columnWidth, barY + 31);
+  });
 
   // Footer
   ctx.fillStyle = RULE;
   ctx.fillRect(80, H - 100, W - 160, 2);
   ctx.fillStyle = MUTED;
-  ctx.font = font(22);
+  ctx.font = font(20);
   ctx.textAlign = 'left';
   ctx.fillText('multivalues.vercel.app. A quiz for reflection, not a scientific measurement.', 80, H - 56);
 }
