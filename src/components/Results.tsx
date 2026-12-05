@@ -1,19 +1,27 @@
 import { useState } from 'react';
+import type { CSSProperties } from 'react';
 import { describeAxis, type AxisResult } from '../lib/scoring';
 import { overallSummary } from '../lib/summary';
-import { AXIS_ICON, groupTone, poleTone } from '../lib/palette';
+import { AXIS_GROUP, AXIS_ICON, groupTone, poleTone } from '../lib/palette';
 import { saveAsImage, saveAsPdf } from '../lib/export';
 import { Wheel } from './Wheel';
 import { IdeologyMatches } from './IdeologyMatches';
 import { Matches } from './Matches';
-import { Related } from './Related';
 import { Icon } from './Icon';
+import './results.css';
 
 interface ResultsProps {
   axes: AxisResult[];
   onBack: () => void;
   onRestart: () => void;
 }
+
+const GROUP_LABEL: Record<string, string> = {
+  economy: 'Economy',
+  state: 'State',
+  society: 'Society',
+  world: 'World',
+};
 
 export function Results({ axes, onBack, onRestart }: ResultsProps) {
   const [busy, setBusy] = useState<'image' | 'pdf' | null>(null);
@@ -37,23 +45,26 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
     <section className="results">
       <h1 className="title">Your results</h1>
 
-      <div className="figure">
-        <Wheel results={axes} />
-      </div>
+      <article className="question-card result-card">
+        <div className="question-badges">
+          <span className="badge badge-category">
+            <span className="badge-dot">
+              <Icon name="chart-line-up" size={14} />
+            </span>
+            Your profile
+          </span>
+        </div>
 
-      <div className="reading">
-        {summary.map((line) => (
-          <p key={line} className="summary">{line}</p>
-        ))}
-        <p className="how">
-          Each spoke is one axis. Its length, colour and icon show the pole your answers lean
-          toward. The arcs mark the four groups: economy, state, society and world.
-        </p>
-      </div>
+        <div className="figure">
+          <Wheel results={axes} />
+        </div>
 
-      <IdeologyMatches results={axes} />
-
-      <Matches results={axes} />
+        <div className="reading">
+          {summary.map((line) => (
+            <p key={line} className="summary">{line}</p>
+          ))}
+        </div>
+      </article>
 
       <div className="export">
         <button type="button" className="primary" onClick={() => run('image')} disabled={busy !== null}>
@@ -66,22 +77,36 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
       {error && <p className="error" role="alert">{error}</p>}
 
       <div className="rows">
-        {axes.map((r) => {
+        {axes.map((r, i) => {
           const leadSide = r.leader === 'a' ? 'a' : r.leader === 'b' ? 'b' : null;
+          const tone = groupTone(r.id);
           return (
-            <section key={r.id} className="row" aria-labelledby={`row-${r.id}`}>
-              <header className="row-head">
-                <span className="axis-icon" style={{ color: groupTone(r.id) }}>
-                  <Icon name={AXIS_ICON[r.id]} size={28} />
+            <article
+              key={r.id}
+              className="question-card axis-result"
+              aria-labelledby={`row-${r.id}`}
+              style={{ '--quiz-accent': tone } as CSSProperties}
+            >
+              <span className="question-watermark" aria-hidden="true">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+
+              <div className="question-badges">
+                <span className="badge badge-category">
+                  <span className="badge-dot">
+                    <Icon name={AXIS_ICON[r.id]} size={14} />
+                  </span>
+                  {GROUP_LABEL[AXIS_GROUP[r.id]] ?? ''}
                 </span>
-                <h2 id={`row-${r.id}`}>{r.name}</h2>
                 <span
-                  className="strength-word"
+                  className="badge badge-strength"
                   style={leadSide ? { color: poleTone(r.id, leadSide) } : undefined}
                 >
                   {r.strength}
                 </span>
-              </header>
+              </div>
+
+              <h2 id={`row-${r.id}`}>{r.name}</h2>
 
               <div
                 className="split"
@@ -97,12 +122,14 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
               </div>
 
               <p className="sentence">{describeAxis(r)}</p>
-
-              <Related result={r} />
-            </section>
+            </article>
           );
         })}
       </div>
+
+      <IdeologyMatches results={axes} />
+
+      <Matches results={axes} />
 
       <div className="nav">
         <button type="button" className="text-button" onClick={onBack}>

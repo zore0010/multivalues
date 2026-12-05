@@ -5,7 +5,7 @@ import raw from '../data/base-60.json';
 
 const questions = (raw as unknown as { questions: { id: string }[] }).questions;
 const ids = questions.map((q) => q.id);
-const KEY = 'multivalues:base-60:progress:v3';
+const KEY = 'multivalues:base-60:progress:v4';
 
 function saved(): { answers: Record<string, number>; index: number } {
   return JSON.parse(window.localStorage.getItem(KEY) ?? 'null');
@@ -31,19 +31,21 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Strongly agree/ }));
 
     const progress = saved();
-    expect(progress.answers[ids[0]]).toBe(2);
+    expect(progress.answers[ids[0]]).toBe(3);
     expect(progress.index).toBe(1);
     expect(document.querySelector('.quiz-meta')?.textContent).toContain('2 of 60');
     expect(screen.getByRole('progressbar', { name: 'Test progress' })).toBeTruthy();
   });
 
-  it('answers with keys 1 to 5, top to bottom in the list', () => {
+  it('answers with keys 1 to 7, top to bottom in the list', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     fireEvent.keyDown(window, { key: '2' });
-    expect(saved().answers[ids[0]]).toBe(1);
+    expect(saved().answers[ids[0]]).toBe(2);
     fireEvent.keyDown(window, { key: '5' });
-    expect(saved().answers[ids[1]]).toBe(-2);
+    expect(saved().answers[ids[1]]).toBe(-1);
+    fireEvent.keyDown(window, { key: '7' });
+    expect(saved().answers[ids[2]]).toBe(-3);
   });
 
   it('resumes from saved progress', () => {
@@ -116,7 +118,7 @@ describe('App', () => {
   });
 
   it('start over clears saved answers after confirmation', () => {
-    const answers = { [ids[0]]: 2 };
+    const answers = { [ids[0]]: 3 };
     window.localStorage.setItem(KEY, JSON.stringify({ answers, index: 1 }));
     render(<App />);
 
