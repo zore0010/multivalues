@@ -192,7 +192,6 @@ main {
   margin-top: 0.75rem;
 }
 
-
 /* The cross */
 
 .figure {
@@ -579,4 +578,74 @@ main {
   .cross.draw .cross-line {
     stroke-dashoffset: 0;
   }
+}
+
+/* Related examples (thinkers, countries, ideologies) */
+
+.related {
+  margin-top: 0.9rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.6rem;
+}
+
+.related summary {
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.related summary::before {
+  content: '+ ';
+}
+
+.related[open] summary::before {
+  content: '− ';
+}
+
+.related summary::-webkit-details-marker {
+  display: none;
+}
+
+.related-group {
+  margin-top: 1rem;
+}
+
+.related-group h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.15rem;
+  margin: 0 0 0.35rem;
+}
+
+.related-group ul {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.related-group li {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.related-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.related-dates {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.related-note {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.related-foot,
+.related-empty {
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
