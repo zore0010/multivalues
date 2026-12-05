@@ -4,6 +4,7 @@ import { overallSummary } from '../lib/summary';
 import { AXIS_ICON, groupTone, poleTone } from '../lib/palette';
 import { saveAsImage, saveAsPdf } from '../lib/export';
 import { Cross } from './Cross';
+import { Related } from './Related';
 import { Icon } from './Icon';
 
 interface ResultsProps {
@@ -85,6 +86,8 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
               </div>
 
               <p className="sentence">{describeAxis(r)}</p>
+
+              <Related result={r} />
             </section>
           );
         })}
