@@ -27,6 +27,7 @@ function toRows<T extends ReferenceEntry>(matches: Match<T>[], meta: (entry: T) 
 /**
  * The closest thinkers and country examples for the profile as a whole.
  * Fit is the average of your shares on the poles an entry is tagged with.
+ * Fewer than three axes of evidence gives "Limited evidence" instead of a percentage.
  */
 export function Matches({ results }: MatchesProps) {
   const top = topMatches(REFERENCES, results);
@@ -74,12 +75,18 @@ export function Matches({ results }: MatchesProps) {
                       <div className="match-head">
                         <span className="match-name">{m.name}</span>
                         <span className="match-score">
-                          {m.fit}%<small>fit</small>
+                          {m.poles.length < 3 ? (
+                            'Limited evidence'
+                          ) : (
+                            <>
+                              {m.fit}%<small>fit</small>
+                            </>
+                          )}
                         </span>
                       </div>
                       <p className="match-note">{m.meta}</p>
                       <div className="match-poles">
-                        <span className="match-tags">{m.poles.length} axes compared</span>
+                        <span className="match-tags">{m.poles.length} of 12 axes</span>
                         {m.poles.map((p) => (
                           <span key={p.pole} style={{ color: `var(--pole-${p.pole})` }}>
                             {p.label} {p.share}%
