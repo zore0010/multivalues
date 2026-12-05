@@ -11,6 +11,7 @@ interface IdeologyMatchesProps {
 /**
  * The closest ideologies, as cards, followed by a compact list.
  * Cards keep the description; the compact rows show only rank, name and fit.
+ * Fewer than three axes of evidence gives "Limited evidence" instead of a percentage.
  */
 export function IdeologyMatches({ results }: IdeologyMatchesProps) {
   const { cards, more } = splitRanked(rankMatches(REFERENCES.ideologies, results, 8), 3);
@@ -39,27 +40,35 @@ export function IdeologyMatches({ results }: IdeologyMatchesProps) {
                 <article key={m.entry.id} className="ideology-card">
                   <div className="ideology-card-top">
                     <span className="ideology-rank">Match {i + 1}</span>
-                    <span className="ideology-count">{m.poles.length} axes</span>
+                    <span className="ideology-count">{m.poles.length} of 12 axes</span>
                   </div>
 
                   <h3>{m.entry.name}</h3>
 
                   <div className="ideology-fit">
-                    <span className="fit-number">
-                      {m.fit}
-                      <small>%</small>
-                    </span>
-                    <span className="fit-word">fit</span>
+                    {m.poles.length < 3 ? (
+                      <span className="fit-limited">Limited evidence</span>
+                    ) : (
+                      <>
+                        <span className="fit-number">
+                          {m.fit}
+                          <small>%</small>
+                        </span>
+                        <span className="fit-word">fit</span>
+                      </>
+                    )}
                   </div>
 
-                  <div
-                    className="fit-meter"
-                    role="img"
-                    aria-label={`${m.fit}% fit`}
-                    style={{ color: accent }}
-                  >
-                    <span style={{ width: `${m.fit}%` }} />
-                  </div>
+                  {m.poles.length >= 3 && (
+                    <div
+                      className="fit-meter"
+                      role="img"
+                      aria-label={`${m.fit}% fit`}
+                      style={{ color: accent }}
+                    >
+                      <span style={{ width: `${m.fit}%` }} />
+                    </div>
+                  )}
 
                   <p className="ideology-note">{m.entry.note}</p>
 
@@ -89,7 +98,9 @@ export function IdeologyMatches({ results }: IdeologyMatchesProps) {
                   <li key={m.entry.id} className="ideology-row">
                     <span className="ideology-row-rank">{i + 4}</span>
                     <span className="ideology-row-name">{m.entry.name}</span>
-                    <span className="ideology-row-fit">{m.fit}%</span>
+                    <span className="ideology-row-fit">
+                      {m.poles.length < 3 ? 'Limited' : `${m.fit}%`}
+                    </span>
                   </li>
                 ))}
               </ol>
