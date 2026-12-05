@@ -25,14 +25,13 @@ function toRows<T extends ReferenceEntry>(matches: Match<T>[], meta: (entry: T) 
 }
 
 /**
- * The closest reference entries for the profile as a whole.
+ * The closest thinkers and country examples for the profile as a whole.
  * Fit is the average of your shares on the poles an entry is tagged with.
  */
 export function Matches({ results }: MatchesProps) {
   const top = topMatches(REFERENCES, results);
 
   const groups: Array<{ key: string; title: string; rows: Row[] }> = [
-    { key: 'ideologies', title: 'Ideologies', rows: toRows(top.ideologies, (e) => e.note) },
     {
       key: 'thinkers',
       title: 'Thinkers',
@@ -49,7 +48,7 @@ export function Matches({ results }: MatchesProps) {
 
   return (
     <section className="matches" aria-labelledby="matches-title">
-      <h2 id="matches-title">Closest matches</h2>
+      <h2 id="matches-title">Closest thinkers and countries</h2>
       <p className="matches-intro">
         Ranked by how closely each example sits to your whole profile. Fit is the average of your
         shares on the axes where the example takes a position, so it rewards agreement across
@@ -58,7 +57,8 @@ export function Matches({ results }: MatchesProps) {
 
       {empty && (
         <p className="related-empty">
-          Not enough committed answers to rank examples yet. Answer more statements to see matches.
+          Not enough committed answers to rank thinkers or countries yet. Answer more statements to
+          see matches.
         </p>
       )}
 

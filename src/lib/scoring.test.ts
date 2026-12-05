@@ -69,7 +69,7 @@ describe('computeAxes', () => {
 
   it('gives the agreed pole the full share when only that pole is endorsed', () => {
     // OW01 agrees with private ownership (pole A of ownership).
-    const r = axis(computeAxes(set, { OW01: 3 }), 'ownership');
+    const r = axis(computeAxes(set, { OW01: 2 }), 'ownership');
     expect(r.shareA).toBe(100);
     expect(r.shareB).toBe(0);
     expect(r.leader).toBe('a');
@@ -79,7 +79,7 @@ describe('computeAxes', () => {
 
   it('moves toward the opposite pole when a statement is strongly disagreed with', () => {
     // Disagreeing with OW01 (a private statement) pushes toward public ownership.
-    const r = axis(computeAxes(set, { OW01: -3 }), 'ownership');
+    const r = axis(computeAxes(set, { OW01: -2 }), 'ownership');
     expect(r.shareA).toBe(0);
     expect(r.leader).toBe('b');
     expect(r.labelB).toBe('Public');
@@ -87,7 +87,7 @@ describe('computeAxes', () => {
 
   it('pushes toward pole B when agreeing with a pole-B statement', () => {
     // OW02 is a public ownership statement (pole B of ownership).
-    const r = axis(computeAxes(set, { OW02: 3 }), 'ownership');
+    const r = axis(computeAxes(set, { OW02: 2 }), 'ownership');
     expect(r.shareA).toBe(0);
     expect(r.leader).toBe('b');
   });
@@ -104,24 +104,24 @@ describe('computeAxes', () => {
   });
 
   it('weights answers by strength', () => {
-    // Private +3 gives a mean of 1 across its three statements; public +1 gives 0.5
-    // across its two. Share A = 1 / 1.5 = 67.
-    const r = axis(computeAxes(set, { OW01: 3, OW02: 1 }), 'ownership');
-    expect(r.shareA).toBe(67);
-    expect(r.shareB).toBe(33);
-    expect(r.strength).toBe('Strong');
-    expect(describeAxis(r)).toBe('Strong lean toward Private.');
+    // Private +2 gives a mean of 0.67 across its three statements; public +1 gives 0.5
+    // across its two. Share A = 0.67 / 1.17 = 57.
+    const r = axis(computeAxes(set, { OW01: 2, OW02: 1 }), 'ownership');
+    expect(r.shareA).toBe(57);
+    expect(r.shareB).toBe(43);
+    expect(r.strength).toBe('Moderate');
+    expect(describeAxis(r)).toBe('Moderate lean toward Private.');
   });
 
   it('does not favour the side with more statements when both sides get equal support', () => {
     // Every statement endorsed equally: the three-statement side must not outweigh the two.
-    const r = axis(computeAxes(set, Object.fromEntries(ids.map((id) => [id, 3]))), 'ownership');
+    const r = axis(computeAxes(set, Object.fromEntries(ids.map((id) => [id, 2]))), 'ownership');
     expect(r.shareA).toBe(50);
     expect(r.leader).toBe('center');
   });
 
   it('keeps the two shares summing to 100 for any answer pattern', () => {
-    for (const value of [-3, -2, -1, 1, 2, 3]) {
+    for (const value of [-2, -1, 1, 2]) {
       const results = computeAxes(set, Object.fromEntries(ids.map((id) => [id, value])));
       for (const r of results) {
         expect(r.shareA + r.shareB).toBe(100);
@@ -130,7 +130,7 @@ describe('computeAxes', () => {
   });
 
   it('does not let other axes affect a result', () => {
-    const r = axis(computeAxes(set, { DI01: 3 }), 'ownership');
+    const r = axis(computeAxes(set, { DI01: 2 }), 'ownership');
     expect(r.answered).toBe(0);
     expect(r.leader).toBe('none');
   });

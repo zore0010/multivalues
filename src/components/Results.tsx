@@ -4,6 +4,7 @@ import { overallSummary } from '../lib/summary';
 import { AXIS_ICON, groupTone, poleTone } from '../lib/palette';
 import { saveAsImage, saveAsPdf } from '../lib/export';
 import { Wheel } from './Wheel';
+import { IdeologyMatches } from './IdeologyMatches';
 import { Matches } from './Matches';
 import { Related } from './Related';
 import { Icon } from './Icon';
@@ -49,6 +50,8 @@ export function Results({ axes, onBack, onRestart }: ResultsProps) {
           toward. The arcs mark the four groups: economy, state, society and world.
         </p>
       </div>
+
+      <IdeologyMatches results={axes} />
 
       <Matches results={axes} />
 

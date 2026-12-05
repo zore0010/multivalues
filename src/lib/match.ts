@@ -59,6 +59,14 @@ export function rankMatches<T extends ReferenceEntry>(
     .slice(0, limit);
 }
 
+/** Split ranked entries into the card row and the compact remainder. */
+export function splitRanked<T extends ReferenceEntry>(ranked: Match<T>[], cards = 3) {
+  return {
+    cards: ranked.slice(0, cards),
+    more: ranked.slice(cards),
+  };
+}
+
 /** Top matches in each category, ready for the results page. */
 export function topMatches(references: References, results: AxisResult[], limit = 6) {
   return {

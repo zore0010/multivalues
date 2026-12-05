@@ -4,17 +4,15 @@ Status: implemented for the twelve-axis base test. Bands and wording are still o
 
 ## Answers
 
-Each answer on the 7-point scale maps to a signed value:
+Each answer on the 5-point scale maps to a signed value:
 
 | Answer | Value |
 |---|---|
-| Strongly agree | +3 |
-| Agree | +2 |
-| Somewhat agree | +1 |
-| Neutral | 0 |
-| Somewhat disagree | -1 |
-| Disagree | -2 |
-| Strongly disagree | -3 |
+| Strongly agree | +2 |
+| Agree | +1 |
+| Neutral or it depends | 0 |
+| Disagree | -1 |
+| Strongly disagree | -2 |
 
 ## The twelve axes
 
@@ -75,7 +73,7 @@ For one entry:
 - Fit = the average of your shares on those poles, rounded to a whole percent. 50 means neutral across the entry's positions; 100 means you lean fully toward all of them.
 - Ties are broken by more kept poles (more evidence), then by name.
 
-The top six entries in each category are shown on the results page. The per-axis related lists are simpler: they show every entry tagged with the pole you lean toward on that axis, including entries with a single tag.
+The top eight ideologies are shown on the results page: the closest three as cards with descriptions, then five more as compact rows without descriptions. The top six thinkers and countries follow in their own ranked lists. The per-axis related lists are simpler: they show every entry tagged with the pole you lean toward on that axis, including entries with a single tag.
 
 A high fit means the stated positions line up. It is not a personality label, an endorsement, or a complete list.
 

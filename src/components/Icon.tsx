@@ -22,6 +22,10 @@ import handshake from '@phosphor-icons/core/assets/duotone/handshake-duotone.svg
 import shieldChevron from '@phosphor-icons/core/assets/duotone/shield-chevron-duotone.svg?raw';
 import globe from '@phosphor-icons/core/assets/duotone/globe-hemisphere-east-duotone.svg?raw';
 import flag from '@phosphor-icons/core/assets/duotone/flag-duotone.svg?raw';
+import check from '@phosphor-icons/core/assets/duotone/check-duotone.svg?raw';
+import minus from '@phosphor-icons/core/assets/duotone/minus-duotone.svg?raw';
+import x from '@phosphor-icons/core/assets/duotone/x-duotone.svg?raw';
+import questionMark from '@phosphor-icons/core/assets/duotone/question-mark-duotone.svg?raw';
 
 /** Phosphor icons (MIT), duotone weight. Only the icons this app uses are bundled. */
 const SOURCE: Record<string, string> = {
@@ -49,6 +53,10 @@ const SOURCE: Record<string, string> = {
   'shield-chevron': shieldChevron,
   'globe-hemisphere-east': globe,
   flag,
+  check,
+  minus,
+  x,
+  'question-mark': questionMark,
 };
 
 /** The drawing inside the <svg> wrapper: path data with opacity, ready to inline. */

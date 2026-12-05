@@ -1,23 +1,23 @@
 # multivalues
 
-A values test with a 60-statement base version. Twelve axes across four groups, seven-point answers, scored as a two-pole split per axis.
+A values test with a 60-statement base version. Twelve axes across four groups, five-point answers, scored as a two-pole split per axis.
 
 ## Status
 
 - Base test (60 statements, 12 axes): built and tested. Statement wording is a draft pending the owner's review.
-- Result page: twelve-spoke wheel, per-axis splits, and a ranked "Closest matches" section for ideologies, thinkers and countries.
+- Result page: twelve-spoke wheel, per-axis splits, closest ideologies as cards with a compact list, then ranked thinkers and countries.
 - Related examples for the pole you lean toward on each axis, collapsed by default.
 - Scoring and matching: see [docs/scoring.md](docs/scoring.md).
 - Not yet built: the 160-statement detailed version.
 
 ## What it does
 
-- One statement per screen, with a seven-point scale. Keys 1 to 7 also answer.
+- One statement per screen, with a five-point scale. Keys 1 to 5 also answer.
 - Every answer is saved in this browser. Reloading resumes where you stopped.
 - Results show each axis as a split between its two poles, always adding up to 100 percent.
 - The wheel has one spoke per axis; length, colour and icon show the pole you lean toward.
 - Each pole has its own colour and icon. Light and dark themes.
-- Closest matches: the top six ideologies, thinkers and country examples for the whole profile, ranked by average fit across the axes where each example takes a position.
+- Closest matches: the top three ideologies as cards plus five compact rows, then the top six thinkers and country examples, ranked by average fit across the axes where each example takes a position.
 - Related examples per axis, for the pole you lean toward on that axis.
 - No accounts, no network requests for answers, no comments or forums.
 

@@ -1,7 +1,7 @@
-import { DIAL_ORDER, SCALE } from '../lib/scoring';
+import { DIAL_ORDER } from '../lib/scoring';
 import type { AxisResult } from '../lib/scoring';
 import type { Question } from '../lib/types';
-import { AXIS_ICON, AXIS_POLES, groupTone, poleTone } from '../lib/palette';
+import { AXIS_GROUP, AXIS_ICON } from '../lib/palette';
 import { Icon } from './Icon';
 
 interface QuizProps {
@@ -18,13 +18,17 @@ interface QuizProps {
   onExit: () => void;
 }
 
-/** Colour of the pole a chosen answer leans toward. Neutral answers stay ink. */
-function leanColour(question: Question, value: number | undefined): string {
-  if (value === undefined || value === 0) return 'var(--ink)';
-  const [a] = AXIS_POLES[question.axis] ?? [''];
-  const agreeSide = question.agree_pole === a ? 'a' : 'b';
-  const side = value > 0 ? agreeSide : agreeSide === 'a' ? 'b' : 'a';
-  return poleTone(question.axis, side);
+/** Left-hand status mark for each answer: agree, neutral, disagree. */
+function statusIcon(value: number): string {
+  if (value > 0) return 'check';
+  if (value < 0) return 'x';
+  return 'minus';
+}
+
+function sentiment(value: number): 'agree' | 'neutral' | 'disagree' {
+  if (value > 0) return 'agree';
+  if (value < 0) return 'disagree';
+  return 'neutral';
 }
 
 export function Quiz({
@@ -40,67 +44,92 @@ export function Quiz({
   onExit,
 }: QuizProps) {
   const current = axes.find((a) => a.id === question.axis);
-  const selectedLabel = SCALE.find((s) => s.value === selected)?.label;
-  const tone = groupTone(question.axis);
-
-  // Ticks are grouped by axis. Statements are stored in axis order, so each group is contiguous.
-  let offset = 0;
-  const groups = axes.map((a) => {
-    const start = offset;
-    offset += a.total;
-    return { id: a.id, start, length: a.total };
-  });
+  const answered = done.filter(Boolean).length;
+  const percent = Math.round((answered / total) * 100);
+  const group = (AXIS_GROUP[question.axis] ?? '').toUpperCase();
+  const category = current?.name ? `${group} · ${current.name}` : group;
+  const number = String(index + 1).padStart(2, '0');
 
   return (
     <section className="quiz">
-      <div className="quiz-head">
-        <span className="axis-name" style={{ color: tone }}>
-          <Icon name={AXIS_ICON[question.axis]} size={24} />
-          {current?.name}
+      <div className="quiz-progress">
+        <div className="quiz-meta">
+          <span>
+            Question <strong>{index + 1}</strong> of {total}
+          </span>
+          <span>{percent}% complete</span>
+        </div>
+        <div
+          className="quiz-bar"
+          role="progressbar"
+          aria-label="Test progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+        >
+          {Array.from({ length: total }, (_, i) => {
+            const state = i === index ? 'current' : done[i] ? 'done' : 'todo';
+            return <span key={i} className={`quiz-seg ${state}`} aria-hidden="true" />;
+          })}
+        </div>
+      </div>
+
+      <article className="question-card">
+        <span className="question-watermark" aria-hidden="true">
+          {number}
         </span>
-        <span className="count">{index + 1} of {total}</span>
-      </div>
 
-      <div className="ticks" aria-hidden="true">
-        {groups.map((g) => (
-          <div key={g.id} className="tick-group">
-            {Array.from({ length: g.length }, (_, k) => {
-              const i = g.start + k;
-              const state = i === index ? 'current' : done[i] ? 'done' : 'todo';
-              return <span key={i} className={`tick ${state}`} style={{ background: state === 'todo' ? undefined : groupTone(g.id) }} />;
-            })}
-          </div>
-        ))}
-      </div>
+        <div className="question-badges">
+          <span className="badge badge-category">
+            <span className="badge-dot">
+              <Icon name={AXIS_ICON[question.axis]} size={14} />
+            </span>
+            {category}
+          </span>
 
-      <h1 className="statement">{question.text}</h1>
+          <details className="badge badge-help">
+            <summary>
+              <span className="badge-dot">
+                <Icon name="question-mark" size={13} />
+              </span>
+              How it works
+            </summary>
+            <p>
+              Pick the answer closest to your view. Each statement feeds one of twelve axes, and
+              your answers stay in this browser until you clear them.
+            </p>
+          </details>
+        </div>
 
-      <div className="rule" role="radiogroup" aria-label="Your answer">
-        {DIAL_ORDER.map((option, i) => {
-          const isSelected = selected === option.value;
-          const magnitude = Math.abs(option.value);
-          const colour = isSelected ? leanColour(question, option.value) : undefined;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              aria-label={`${option.label} (key ${i + 1})`}
-              className={isSelected ? 'rule-option selected' : 'rule-option'}
-              onClick={() => onAnswer(option.value)}
-            >
-              <span className={`rule-mark mag-${magnitude}`} style={colour ? { background: colour } : undefined} aria-hidden="true" />
-              <kbd aria-hidden="true">{i + 1}</kbd>
-            </button>
-          );
-        })}
-      </div>
-      <div className="rule-ends" aria-hidden="true">
-        <span>Strongly disagree</span>
-        <span className="rule-now" style={{ color: leanColour(question, selected) }}>{selectedLabel ?? 'No answer yet'}</span>
-        <span>Strongly agree</span>
-      </div>
+        <h1 className="question-text">{question.text}</h1>
+
+        <div className="options" role="radiogroup" aria-label="Your answer">
+          {DIAL_ORDER.map((option, i) => {
+            const isSelected = selected === option.value;
+            const tone = sentiment(option.value);
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                aria-label={`${option.label} (key ${i + 1})`}
+                className={`option ${tone}${isSelected ? ' selected' : ''}`}
+                onClick={() => onAnswer(option.value)}
+              >
+                <span className="option-status">
+                  <Icon name={statusIcon(option.value)} size={18} />
+                </span>
+                <span className="option-label">{option.label}</span>
+                <kbd className="option-key" aria-hidden="true">
+                  {i + 1}
+                </kbd>
+                <span className="option-radio" aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+      </article>
 
       <div className="nav">
         <button type="button" className="text-button" onClick={onBack} disabled={!canGoBack}>

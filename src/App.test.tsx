@@ -5,7 +5,7 @@ import raw from '../data/base-60.json';
 
 const questions = (raw as unknown as { questions: { id: string }[] }).questions;
 const ids = questions.map((q) => q.id);
-const KEY = 'multivalues:base-60:progress:v2';
+const KEY = 'multivalues:base-60:progress:v3';
 
 function saved(): { answers: Record<string, number>; index: number } {
   return JSON.parse(window.localStorage.getItem(KEY) ?? 'null');
@@ -31,18 +31,19 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Strongly agree/ }));
 
     const progress = saved();
-    expect(progress.answers[ids[0]]).toBe(3);
+    expect(progress.answers[ids[0]]).toBe(2);
     expect(progress.index).toBe(1);
-    expect(screen.getByText('2 of 60')).toBeTruthy();
+    expect(document.querySelector('.quiz-meta')?.textContent).toContain('2 of 60');
+    expect(screen.getByRole('progressbar', { name: 'Test progress' })).toBeTruthy();
   });
 
-  it('answers with keys 1 to 7, counting left to right on the dial', () => {
+  it('answers with keys 1 to 5, top to bottom in the list', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     fireEvent.keyDown(window, { key: '2' });
-    expect(saved().answers[ids[0]]).toBe(-2);
-    fireEvent.keyDown(window, { key: '7' });
-    expect(saved().answers[ids[1]]).toBe(3);
+    expect(saved().answers[ids[0]]).toBe(1);
+    fireEvent.keyDown(window, { key: '5' });
+    expect(saved().answers[ids[1]]).toBe(-2);
   });
 
   it('resumes from saved progress', () => {
@@ -51,7 +52,7 @@ describe('App', () => {
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.getByText('6 of 60')).toBeTruthy();
+    expect(document.querySelector('.quiz-meta')?.textContent).toContain('6 of 60');
   });
 
   it('ignores corrupted saved data and starts fresh', () => {
@@ -98,7 +99,8 @@ describe('App', () => {
       expect(within(main).getByRole('heading', { name })).toBeTruthy();
     }
 
-    expect(within(main).getByRole('heading', { name: 'Closest matches' })).toBeTruthy();
+    expect(within(main).getByRole('heading', { name: 'Closest ideologies' })).toBeTruthy();
+    expect(within(main).getByRole('heading', { name: 'Closest thinkers and countries' })).toBeTruthy();
   });
 
   it('shows results from a saved, finished test', () => {
@@ -109,11 +111,12 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'See results' }));
     expect(screen.getByRole('heading', { name: 'Your results' })).toBeTruthy();
     expect(screen.getAllByText('Neutral on this axis. No committed answers.')).toHaveLength(12);
-    expect(screen.getByText(/Not enough committed answers to rank examples yet/)).toBeTruthy();
+    expect(screen.getByText(/Not enough committed answers to rank ideologies yet/)).toBeTruthy();
+    expect(screen.getByText(/Not enough committed answers to rank thinkers or countries yet/)).toBeTruthy();
   });
 
   it('start over clears saved answers after confirmation', () => {
-    const answers = { [ids[0]]: 3 };
+    const answers = { [ids[0]]: 2 };
     window.localStorage.setItem(KEY, JSON.stringify({ answers, index: 1 }));
     render(<App />);
 

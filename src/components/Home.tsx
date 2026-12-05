@@ -27,7 +27,7 @@ export function Home({ results, answered, total, onStart, onContinue, onResults,
       </div>
 
       <p className="lede">
-        Agree or disagree with each statement on a seven-point scale. Answers are saved in this
+        Agree or disagree with each statement on a five-point scale. Answers are saved in this
         browser as you go.
       </p>
 

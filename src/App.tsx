@@ -94,7 +94,7 @@ export default function App() {
     }
   }
 
-  // Keys 1 to 7 answer the current statement, counting left to right on the dial.
+  // Keys 1 to 5 answer the current statement, counting top to bottom in the list.
   useEffect(() => {
     if (view !== 'quiz') return;
     const onKey = (event: KeyboardEvent) => {

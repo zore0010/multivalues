@@ -3,8 +3,8 @@ export interface SavedProgress {
   index: number;
 }
 
-// v2: the twelve-axis question set replaced the four-axis set, so old ids must not load.
-const KEY = 'multivalues:base-60:progress:v2';
+// v3: the quiz moved from a seven-point to a five-point scale, so v2 values must not load.
+const KEY = 'multivalues:base-60:progress:v3';
 
 /**
  * Reads saved progress. Anything malformed is ignored, so a corrupted
@@ -30,8 +30,8 @@ export function loadProgress(validIds: Set<string>, total: number): SavedProgres
           validIds.has(id) &&
           typeof value === 'number' &&
           Number.isInteger(value) &&
-          value >= -3 &&
-          value <= 3
+          value >= -2 &&
+          value <= 2
         ) {
           answers[id] = value;
         }
